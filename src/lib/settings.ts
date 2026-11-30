@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db, type RankKey } from '../db';
+import { db, type RankKey, type SessionKind } from '../db';
 
 export interface PlateInv {
   weight: number; // kg
@@ -68,6 +68,7 @@ export interface AppSettings {
   jumpTests: { date: string; cm: number }[];
   jumpTestKind: 'alto' | 'lungo' | null;
   planApplied?: { id: string; at: number }; // scritto da applyPlan
+  weekExtras: Record<string, SessionKind | 'riposo'>; // data → seduta extra decisa a mano (es. settimana senza partita)
 }
 
 export interface DayPlan {
@@ -114,6 +115,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   season: null,
   jumpTests: [],
   jumpTestKind: null,
+  weekExtras: {},
 };
 
 export async function getSettings(): Promise<AppSettings> {

@@ -18,6 +18,7 @@ export const PLAN_DAYS: Record<number, SessionKind> = { 0: 'A', 1: 'B', 6: 'C' }
 export interface WeekDay {
   date: string;
   planned: SessionKind | 'gym' | null; // gym = giorno di palestra senza seduta fissa
+  extra: boolean; // seduta aggiunta a mano per quel giorno
   suggested: boolean; // consigliato dal calcolo calcio (se non ci sono giorni fissi)
   legsOk: boolean;
   done: Session[];
@@ -35,9 +36,11 @@ export function weekPlan(sessions: Session[], marks: DayMark[], matches: Match[]
   return weekDays(monday).map((date) => {
     const wd = weekdayMon(date);
     const s = sugg.find((x) => x.date === date);
+    const extra = settings.weekExtras?.[date] ?? null;
     return {
       date,
-      planned: planOn ? PLAN_DAYS[wd] ?? null : settings.gymDays.includes(wd) ? 'gym' : null,
+      extra: !!extra,
+      planned: extra === 'riposo' ? null : extra ?? (planOn ? PLAN_DAYS[wd] ?? null : settings.gymDays.includes(wd) ? 'gym' : null),
       suggested: !!s,
       legsOk: s ? s.legsOk : true,
       done: sessions.filter((x) => x.status === 'done' && x.date === date),

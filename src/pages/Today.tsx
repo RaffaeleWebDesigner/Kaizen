@@ -17,7 +17,9 @@ import { photoDue } from '../lib/photos';
 import { unlockStatus } from '../lib/challenges';
 import { Medal, UnlockCard } from './ChallengesPage';
 import { GoalTodayCard } from './GoalsPage';
-import { SeasonTodayCard, useRecovery } from './SeasonPage';
+import { SeasonTodayCard, useRecovery, useSeason } from './SeasonPage';
+import { LevelUpOverlay, PlayerCard } from '../components/Game';
+import { CoachCard } from '../components/Characters';
 import RankBadge from '../components/RankBadge';
 import { levelName } from '../lib/rank';
 import { useRanks } from './RankPage';
@@ -38,6 +40,7 @@ export default function Today() {
   const successCount = useLiveQuery(() => db.successes.count(), []);
   const rank = useRanks();
   const recovery = useRecovery();
+  const season = useSeason();
 
   useEffect(() => {
     const i = setInterval(() => setNow(new Date()), 30000);
@@ -93,10 +96,11 @@ export default function Today() {
     start(kind);
   };
 
-  const heroKind: SessionKind = focusMin ? 'MIN' : nextKind;
+  const week = weekPlan(sessions, marks, matches, settings, monday, today);
+  const todayPlanned = week.find((d) => d.date === today)?.planned;
+  const heroKind: SessionKind = focusMin ? 'MIN' : todayPlanned && todayPlanned !== 'gym' ? todayPlanned : nextKind;
   const heroTpl = data.templates.find((t) => t.code === heroKind);
   const heroEx = (heroTpl?.rows ?? []).map((r) => data.exById.get(r.exerciseId)?.name).filter(Boolean) as string[];
-  const week = weekPlan(sessions, marks, matches, settings, monday, today);
   const prevMs = [0, ...[25, 50, 100, 150, 200, 250, 300, 365, 500, 750, 1000].filter((n) => n < (nextMs ?? 0))].pop() ?? 0;
   const todos: { to: string; icon: string; title: string; text: string; tone?: string }[] = [];
   if (reviewDue) todos.push({ to: `/revisioni?settimana=${reviewWeek}`, icon: '🪞', title: 'Revisione della domenica', text: '1 minuto: i numeri li ho già messi io' });
@@ -108,9 +112,9 @@ export default function Today() {
   return (
     <div className="pb-nav">
       <header className="px-4 pt-safe">
-        <div className="pt-5 pb-1 flex items-start justify-between gap-3">
+        <div className="pt-5 pb-1 flex items-end justify-between gap-3">
           <div className="min-w-0">
-            <div className="text-[11px] uppercase tracking-[0.2em] text-accent font-bold">Metodo Kaizen</div>
+            <div className="text-[11px] uppercase tracking-[0.2em] text-muted font-bold">Metodo Kaizen</div>
             <h1 className="text-2xl font-bold capitalize leading-tight">{fmtDateLong(today)}</h1>
           </div>
           <Link to="/rank" className="shrink-0 flex items-center gap-1.5 bg-surface border border-line rounded-full pl-1.5 pr-3 h-10 active:scale-95 transition">
@@ -122,6 +126,12 @@ export default function Today() {
       </header>
 
       <div className="p-4 space-y-3">
+        <PlayerCard seasonPoints={season?.summary?.points ?? null} />
+        <CoachCard
+          ctx={season?.summary?.bosses.some((b) => b.status === 'open') && !doneToday.length ? 'boss' : doneToday.length ? 'fatto' : twice || late ? 'minima' : gymDay || todayPlanned ? 'palestra' : 'riposo'}
+          onGo={!doneToday.length && !open ? () => tryStart(heroKind) : undefined}
+          goLabel={heroKind === 'MIN' ? 'Ok, mi metto le scarpe ›' : 'Accetto la sfida ›'}
+        />
         {!twice && recovery && nothingToday && !open && (
           <Card className="border-minima/60">
             <div className="font-black text-minima">🔁 Ritorno lampo</div>
@@ -155,7 +165,7 @@ export default function Today() {
           <div className={`rounded-3xl p-5 kz-rise ${heroKind === 'MIN' ? 'bg-gradient-to-br from-minima to-[#ff8a00] text-black' : 'bg-gradient-to-br from-accent to-[#8fd400] text-black'}`}>
             <div className="flex justify-between items-start gap-2">
               <div className="text-xs uppercase tracking-widest font-bold opacity-70">
-                {gymDay ? 'Oggi è giorno di palestra' : heroKind === 'MIN' ? 'Oggi basta presentarsi' : 'Prossima seduta'}
+                {gymDay || todayPlanned ? 'Oggi è giorno di palestra' : heroKind === 'MIN' ? 'Oggi basta presentarsi' : 'Prossima seduta'}
               </div>
               {heroTpl && <div className="text-xs font-semibold opacity-70 whitespace-nowrap">~{estimateMin(heroTpl.rows)} min</div>}
             </div>
@@ -291,6 +301,7 @@ export default function Today() {
         <button className="w-full text-sm text-muted py-3 active:text-danger" onClick={() => nav('/salta')}>Oggi salto: segna la seduta saltata</button>
       </div>
 
+      <LevelUpOverlay />
       {showLetter && settings.letterCurrent && (
         <LetterOverlay letter={settings.letterCurrent} reason={`Fermo da ${idleDays} giorni`} onClose={() => { setLetterClosed(true); setSetting('letterShownOn', today); }} />
       )}

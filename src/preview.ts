@@ -6,7 +6,7 @@ import { db } from './db';
 import { createSession } from './lib/sessionUtils';
 import { setSetting } from './lib/settings';
 import { applyPlan } from './lib/hypertrophyPlan';
-import { addDays, mondayOf, todayISO, weekdayMon } from './lib/dates';
+import { addDays, mondayOf, todayISO } from './lib/dates';
 
 export async function seedPreview(): Promise<void> {
   if (await db.settings.get('previewSeeded')) return;
@@ -18,7 +18,7 @@ export async function seedPreview(): Promise<void> {
   const today = todayISO();
   const monday = mondayOf(today);
   // ultime settimane: lun A, mar B, dom C (qualcuna saltata, per realismo)
-  const plan: [number, 'A' | 'B' | 'C' | 'MIN'][] = [[-14, 'A'], [-13, 'B'], [-8, 'C'], [-7, 'A'], [-6, 'MIN'], [-1, 'C']];
+  const plan: [number, 'A' | 'B' | 'C' | 'MIN'][] = [[-21, 'A'], [-20, 'B'], [-15, 'C'], [-14, 'A'], [-13, 'B'], [-8, 'C'], [-7, 'A'], [-6, 'MIN'], [-1, 'C']];
   for (const [d, kind] of plan) {
     const date = addDays(monday, d);
     if (date >= today) continue;
@@ -30,9 +30,13 @@ export async function seedPreview(): Promise<void> {
       exercises: s.exercises.map((e) => ({ ...e, sets: e.sets.map((x) => ({ ...x, done: true })) })),
     });
   }
-  const fri = addDays(monday, 4);
-  if (!(await db.matches.where('date').equals(fri).count())) await db.matches.add({ date: fri, time: '21:00', venue: 'casa' });
+  // settimana di Raffa: venerdì niente partita (squalifica), quindi venerdì C e domenica di nuovo A
+  await setSetting('weekExtras', { [addDays(monday, 4)]: 'C', [addDays(monday, 6)]: 'A' });
+  await db.matches.add({ date: addDays(monday, 11), time: '21:00', venue: 'casa' });
   await db.measurements.add({ date: addDays(monday, -7), weight: 59.6, fatPct: 9.4 });
-  if (weekdayMon(today) === 0) { /* lunedì: niente da aggiungere */ }
+  // stagione iniziata 3 settimane fa: si vede il primo boss in campo
+  await setSetting('season', { start: addDays(monday, -21) });
+  // la prima apertura mostra la festa del livello
+  try { localStorage.setItem('kz-level-seen', '1'); } catch { /* niente */ }
   await db.settings.put({ key: 'previewSeeded', value: true });
 }

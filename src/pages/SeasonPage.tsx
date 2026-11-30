@@ -1,13 +1,15 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button, Card, Chips, Confirm, Header, NumInput, toast } from '../components/ui';
+import { BossSvg } from '../components/Characters';
+import { LevelBadge, useXp } from '../components/Game';
 import { useData } from '../lib/useData';
-import { addDays, fmtDate, mondayOf, todayISO } from '../lib/dates';
+import { addDays, diffDays, fmtDate, mondayOf, todayISO } from '../lib/dates';
 import { fmtNum } from '../lib/units';
 import { setSetting, type AppSettings } from '../lib/settings';
 import { syncDerived } from '../lib/derived';
 import {
-  BLOCK_KG, BOSS_HOWTO, MEDAL_COLORS, MEDAL_NAMES, POINTS, SEASON_RULES, SEASON_WEEKS, TROPHIES,
+  BLOCK_KG, BOSSES, BOSS_HOWTO, MEDAL_COLORS, MEDAL_NAMES, POINTS, SEASON_RULES, SEASON_WEEKS, TROPHIES,
   pendingRecovery, recoveryText, seasonHeadline, seasonStartOf, seasonSummary, type SeasonCtx, type SeasonSummary,
 } from '../lib/season';
 
@@ -57,17 +59,21 @@ export function SeasonTodayCard() {
     );
   }
   const bossOpen = s.bosses.some((b) => b.status === 'open');
+  const nextBoss = s.bosses.find((b) => b.status === 'open') ?? s.bosses.find((b) => b.status === 'future');
   return (
     <Link to="/stagione" className="block" data-testid="season-card">
-      <Card className={bossOpen ? 'border-accent' : ''}>
-        <div className="flex justify-between gap-2 items-baseline">
-          <div className="text-xs uppercase tracking-wide text-muted">Stagione · {s.over ? 'finita' : `settimana ${Math.min(s.week, SEASON_WEEKS)} di ${SEASON_WEEKS}`}</div>
-          <div className="font-black text-accent tabular">{s.points} pt</div>
-        </div>
-        <div className="font-semibold leading-tight mt-1">{seasonHeadline(s)}</div>
-        <div className="my-2"><Bar pct={trophyBar(s)} color={s.nextTrophy?.color} /></div>
-        <div className="text-xs text-muted">
-          {s.trophy.icon} {s.trophy.name}{s.nextTrophy ? ` · ${s.nextTrophy.name} a ${s.nextTrophy.min} punti` : ''} · missioni {s.missions.filter((m) => m.done).length}/{s.missions.length}
+      <Card className={`flex gap-3 items-center ${bossOpen ? 'border-accent' : ''}`}>
+        {nextBoss && <div className="shrink-0 -my-1"><BossSvg n={nextBoss.n} state={nextBoss.status} size={68} /></div>}
+        <div className="flex-1 min-w-0">
+          <div className="flex justify-between gap-2 items-baseline">
+            <div className="text-xs uppercase tracking-wide text-muted">Stagione · {s.over ? 'finita' : `sett. ${Math.min(s.week, SEASON_WEEKS)}/${SEASON_WEEKS}`}</div>
+            <div className="font-black text-accent tabular">{s.points} pt</div>
+          </div>
+          <div className="font-semibold leading-tight mt-1">{seasonHeadline(s)}</div>
+          <div className="my-2"><Bar pct={trophyBar(s)} color={s.nextTrophy?.color} /></div>
+          <div className="text-xs text-muted">
+            {s.trophy.icon} {s.trophy.name}{s.nextTrophy ? ` · ${s.nextTrophy.name} a ${s.nextTrophy.min}` : ''} · missioni {s.missions.filter((m) => m.done).length}/{s.missions.length}
+          </div>
         </div>
       </Card>
     </Link>
@@ -187,6 +193,8 @@ export default function SeasonPage() {
           </div>
         </Card>
 
+        <BossHero s={s} today={today} />
+
         {s.recovery && (
           <Card className="border-minima/60">
             <div className="font-black text-minima">🔁 Ritorno lampo</div>
@@ -199,9 +207,10 @@ export default function SeasonPage() {
         {s.bosses.map((b) => (
           <Card key={b.n} className={b.status === 'open' ? 'border-accent' : b.status === 'beaten' ? 'border-accent/40' : ''}>
             <div className="flex justify-between items-start gap-2">
-              <div>
+              <div className="shrink-0 -ml-1"><BossSvg n={b.n} state={b.status} size={64} /></div>
+              <div className="flex-1 min-w-0">
                 <div className="text-xs uppercase tracking-wide text-muted">Settimana {b.week} · {fmtDate(b.from)}</div>
-                <div className="font-bold">{b.status === 'beaten' ? '✅' : b.status === 'missed' ? '⏳' : '👹'} {b.name}</div>
+                <div className="font-bold">{b.name}</div>
               </div>
               <div className="text-xs font-bold text-right">
                 {b.status === 'beaten' ? <span className="text-accent">battuto {fmtDate(b.beatenOn!)}<br />+{POINTS.boss}</span>
@@ -289,6 +298,41 @@ export default function SeasonPage() {
         onConfirm={async () => { await setSetting('season', { start: today === mondayOf(today) ? today : addDays(mondayOf(today), 7) }); setRestart(false); syncDerived(); }}
         onClose={() => setRestart(false)}
       />
+    </div>
+  );
+}
+
+/** Bacheca: il prossimo avversario in grande, tu contro lui. */
+function BossHero({ s, today }: { s: SeasonSummary; today: string }) {
+  const xp = useXp();
+  const b = s.bosses.find((x) => x.status === 'open') ?? s.bosses.find((x) => x.status === 'future');
+  if (!b) return null;
+  const need = BOSSES.find((x) => x.n === b.n)?.need ?? 2;
+  const hits = b.lifts.filter((l) => l.ok).length;
+  const hp = Math.max(0, 1 - hits / need);
+  const weeks = Math.max(0, Math.ceil(diffDays(b.from, today) / 7));
+  return (
+    <div className={`rounded-3xl p-4 border overflow-hidden relative ${b.status === 'open' ? 'border-accent bg-gradient-to-b from-[#2a0f0f] to-surface' : 'border-line bg-gradient-to-b from-[#1b1530] to-surface'}`}>
+      <div className="text-center text-[11px] uppercase tracking-[0.25em] font-bold text-minima">{b.status === 'open' ? 'Boss in campo' : `Prossimo boss · tra ${weeks} ${weeks === 1 ? 'settimana' : 'settimane'}`}</div>
+      <div className="flex items-end justify-between mt-2">
+        <div className="text-center w-24">
+          {xp && <div className="flex justify-center"><LevelBadge level={xp.level} pct={xp.into / xp.need} size={64} /></div>}
+          <div className="text-xs font-bold mt-1">Tu</div>
+          <div className="text-[10px] text-muted truncate">{xp?.title}</div>
+        </div>
+        <div className="text-3xl font-black italic text-minima mb-8 kz-pulse rounded-full px-2">VS</div>
+        <div className="text-center w-28">
+          <div className="flex justify-center"><BossSvg n={b.n} state={b.status} size={110} /></div>
+          <div className="text-xs font-bold">{b.name}</div>
+        </div>
+      </div>
+      <div className="mt-3">
+        <div className="flex justify-between text-[11px] mb-1"><span className="font-bold text-danger">VITA DEL BOSS</span><span className="text-muted">{hits}/{need} esercizi battuti</span></div>
+        <div className="h-3 rounded-full bg-black/60 border border-line overflow-hidden">
+          <div className="h-full rounded-full bg-gradient-to-r from-danger to-minima transition-all duration-700" style={{ width: `${hp * 100}%` }} />
+        </div>
+        <p className="text-xs text-muted mt-2">{b.text} Settimana {b.week}, dal {fmtDate(b.from)}.</p>
+      </div>
     </div>
   );
 }

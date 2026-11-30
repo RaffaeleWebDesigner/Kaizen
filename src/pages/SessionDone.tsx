@@ -1,5 +1,6 @@
 import { Link, useParams } from 'react-router-dom';
 import { Button, Card, Confetti, CountUp, toast } from '../components/ui';
+import { SessionXpCard } from '../components/Game';
 import { KIND_LABEL } from '../db';
 import { useData } from '../lib/useData';
 import { doneSessions } from '../lib/stats';
@@ -22,6 +23,7 @@ export default function SessionDone() {
         <div className="text-8xl font-black text-accent tabular my-2 kz-pop"><CountUp value={total} ms={1000} /></div>
         <p className="text-xl font-semibold">{pick(DONE_LINES, total)}</p>
       </div>
+      <SessionXpCard sessionId={s.id!} />
       <Card className="mb-3">
         <div className="font-bold">{KIND_LABEL[s.kind]}</div>
         <div className="text-sm text-muted">

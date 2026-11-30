@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Button, Card, Header, toast } from '../components/ui';
+import { Button, Card, Header, Sheet, toast } from '../components/ui';
+import { db } from '../db';
+import { setSetting } from '../lib/settings';
 import { KIND_LABEL, type SessionKind } from '../db';
 import { useData } from '../lib/useData';
 import { addDays, dayName, fmtDate, mondayOf, todayISO } from '../lib/dates';
@@ -19,6 +21,7 @@ export default function WeekPlanPage() {
   const nav = useNavigate();
   const [kind, setKind] = useState<SessionKind | null>(null);
   const [openEx, setOpenEx] = useState<number | null>(null);
+  const [day, setDay] = useState<string | null>(null);
   if (!data) return null;
   const today = todayISO();
   const monday = mondayOf(today);
@@ -28,6 +31,12 @@ export default function WeekPlanPage() {
   const tpl = data.templates.find((t) => t.code === shown);
   const focus = PLAN.find((p) => p.code === shown)?.focus;
   const open = data.sessions.find((s) => s.status === 'in_progress');
+  const sel = days.find((d) => d.date === day) ?? null;
+  const setExtra = async (date: string, v: SessionKind | 'riposo' | null) => {
+    const next = { ...(data.settings.weekExtras ?? {}) };
+    if (v === null) delete next[date]; else next[date] = v;
+    await setSetting('weekExtras', next);
+  };
 
   const start = async () => {
     if (open) return nav(`/seduta/${open.id}`);
@@ -47,20 +56,23 @@ export default function WeekPlanPage() {
           </div>
           <WeekStrip days={days} today={today} />
           <div className="mt-3 divide-y divide-line">
-            {days.filter((d) => d.done.length || d.planned || d.suggested || d.training || d.match).map((d) => (
-              <div key={d.date} className={`flex items-center gap-3 py-2 text-sm ${d.date < today && !d.done.length ? 'opacity-50' : ''}`}>
+            {days.map((d) => (
+              <button key={d.date} onClick={() => setDay(d.date)} className={`w-full flex items-center gap-3 py-2 text-sm text-left active:bg-surface2 ${d.date < today && !d.done.length ? 'opacity-50' : ''}`}>
                 <span className={`w-20 shrink-0 capitalize ${d.date === today ? 'text-accent font-bold' : 'text-muted'}`}>{d.date === today ? 'oggi' : dayName(d.date)}</span>
-                <span className="flex-1 flex flex-wrap gap-1.5">
+                <span className="flex-1 flex flex-wrap gap-1.5 min-h-[26px] items-center">
                   {d.done.map((s) => <span key={s.id} className="px-2 py-0.5 rounded-full bg-accent text-black font-semibold">✓ {KIND_LABEL[s.kind]}</span>)}
-                  {!d.done.length && d.planned && <span className="px-2 py-0.5 rounded-full border border-accent/60 text-accent">{d.planned === 'gym' ? 'Palestra' : KIND_LABEL[d.planned]}</span>}
+                  {!d.done.length && d.planned && <span className="px-2 py-0.5 rounded-full border border-accent/60 text-accent">{d.planned === 'gym' ? 'Palestra' : KIND_LABEL[d.planned]}{d.extra ? ' · extra' : ''}</span>}
                   {!d.done.length && !d.planned && d.suggested && <span className={`px-2 py-0.5 rounded-full border ${d.legsOk ? 'border-accent/60 text-accent' : 'border-minima/60 text-minima'}`}>{d.legsOk ? 'Palestra consigliata' : 'Solo parte alta'}</span>}
                   {d.training && <span className="px-2 py-0.5 rounded-full bg-surface2">⚽ Allenamento</span>}
                   {d.match && <span className="px-2 py-0.5 rounded-full bg-surface2">🏟️ Partita {d.match.time}</span>}
                   {d.skipped && <span className="px-2 py-0.5 rounded-full bg-danger/15 text-danger">saltata</span>}
+                  {!d.done.length && !d.planned && !d.suggested && !d.training && !d.match && !d.skipped && <span className="text-muted/60">riposo</span>}
                 </span>
-              </div>
+                <IconChevron size={16} className="text-muted/60" />
+              </button>
             ))}
           </div>
+          <p className="text-xs text-muted mt-2">Tocca un giorno per cambiare la seduta o segnare che non giochi.</p>
         </Card>
 
         <div className="flex gap-1.5">
@@ -111,6 +123,38 @@ export default function WeekPlanPage() {
           <Link to="/calcio" className="block"><Card><div className="font-semibold">⚽ Aggiungi la prossima partita</div><div className="text-sm text-muted">Così la settimana si organizza da sola attorno al calcio.</div></Card></Link>
         )}
       </div>
+      <Sheet open={!!sel} onClose={() => setDay(null)} title={sel ? `${dayName(sel.date)} ${fmtDate(sel.date)}` : ''}>
+        {sel && (
+          <div className="space-y-4">
+            <div>
+              <div className="text-sm text-muted mb-2">Seduta di questo giorno</div>
+              <div className="grid grid-cols-5 gap-1.5">
+                {(['A', 'B', 'C', 'MIN', 'riposo'] as const).map((k) => {
+                  const cur = data.settings.weekExtras?.[sel.date] ?? null;
+                  const active = cur ? cur === k : (k === 'riposo' ? !sel.planned : sel.planned === k);
+                  return (
+                    <button key={k} onClick={async () => { await setExtra(sel.date, k); toast(k === 'riposo' ? 'Giorno di riposo' : `${KIND_LABEL[k]} per ${dayName(sel.date)}`); }}
+                      className={`h-12 rounded-2xl text-sm font-bold transition active:scale-95 ${active ? 'bg-accent text-black' : 'bg-surface2 border border-line'}`}>
+                      {k === 'MIN' ? 'Min' : k === 'riposo' ? 'Riposo' : k}
+                    </button>
+                  );
+                })}
+              </div>
+              {data.settings.weekExtras?.[sel.date] && (
+                <Button variant="ghost" className="w-full mt-1 text-sm" onClick={async () => { await setExtra(sel.date, null); toast('Tornato al piano normale'); }}>Torna al piano normale</Button>
+              )}
+              <p className="text-xs text-muted mt-1">Vale solo per questo giorno: le altre settimane restano come la scheda.</p>
+            </div>
+            {sel.match && (
+              <div className="border-t border-line pt-4">
+                <div className="font-semibold">🏟️ Partita alle {sel.match.time}</div>
+                <p className="text-sm text-muted mb-2">Squalificato, rinviata o non giochi? Togli la partita: spariscono gli avvisi sulle gambe pesanti e puoi allenarti normalmente.</p>
+                <Button variant="danger" className="w-full" onClick={async () => { await db.matches.delete(sel.match!.id!); toast('Partita tolta'); }}>Non gioco questa partita</Button>
+              </div>
+            )}
+          </div>
+        )}
+      </Sheet>
     </div>
   );
 }
