@@ -127,6 +127,9 @@ export default function Today() {
       </header>
 
       <div className="p-4 space-y-3">
+        {/* su iPad in orizzontale: due colonne, stesso ordine dell'iPhone */}
+        <div className="space-y-3 wide:grid wide:grid-cols-2 wide:gap-4 wide:space-y-0 wide:items-start">
+        <div className="space-y-3">
         <PlayerCard seasonPoints={season?.summary?.points ?? null} />
         <CoachCard
           ctx={season?.summary?.bosses.some((b) => b.status === 'open') && !doneToday.length ? 'boss' : doneToday.length ? 'fatto' : twice || late ? 'minima' : gymDay || todayPlanned ? 'palestra' : 'riposo'}
@@ -219,6 +222,9 @@ export default function Today() {
         </Link>
 
         <SuppTodayCard />
+        </div>
+
+        <div className="space-y-3">
 
         {/* Numeri che motivano */}
         <div className="grid grid-cols-2 gap-3">
@@ -300,6 +306,8 @@ export default function Today() {
             </Card>
           </section>
         )}
+        </div>
+        </div>
 
         <button className="w-full text-sm text-muted py-3 active:text-danger" onClick={() => nav('/salta')}>Oggi salto: segna la seduta saltata</button>
       </div>

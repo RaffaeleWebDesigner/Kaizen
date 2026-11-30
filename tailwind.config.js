@@ -3,6 +3,11 @@ export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
     extend: {
+      // iPad e schermi larghi: solo se lo schermo è anche alto, così l'iPhone (anche in orizzontale) resta com'è
+      screens: {
+        tab: { raw: '(min-width: 700px) and (min-height: 600px)' },
+        wide: { raw: '(min-width: 1100px) and (min-height: 600px)' },
+      },
       colors: {
         bg: '#0a0a0a',
         surface: '#141414',

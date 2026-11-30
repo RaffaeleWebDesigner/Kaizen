@@ -57,9 +57,9 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
   }, [open, onClose]);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center" role="dialog" aria-modal="true">
+    <div className="fixed inset-0 z-50 flex items-end justify-center tab:items-center tab:p-6" role="dialog" aria-modal="true">
       <div className="absolute inset-0 bg-black/70" onClick={onClose} />
-      <div className="relative w-full max-w-lg bg-surface border-t border-line rounded-t-3xl p-4 pb-safe max-h-[88vh] overflow-y-auto">
+      <div className="relative w-full max-w-lg bg-surface border-t border-line rounded-t-3xl p-4 pb-safe max-h-[88vh] overflow-y-auto tab:rounded-3xl tab:border tab:pb-4 tab:max-w-xl">
         <div className="w-10 h-1.5 bg-line rounded-full mx-auto mb-3" />
         {title && <h2 className="text-lg font-bold mb-3">{title}</h2>}
         {children}

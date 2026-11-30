@@ -72,19 +72,26 @@ export function hubTitle(pathname: string): string | null {
   return HUBS.find((h) => h.pages.some((p) => p.to === pathname))?.label ?? null;
 }
 
+export const navHidden = (p: string) => p.startsWith('/seduta/') || p.startsWith('/foto/scatta');
+
+/** In basso su iPhone; su iPad diventa una barra laterale a sinistra. */
 export function BottomNav() {
   const loc = useLocation();
-  if (loc.pathname.startsWith('/seduta/') || loc.pathname.startsWith('/foto/scatta')) return null;
+  if (navHidden(loc.pathname)) return null;
   const cur = hubOf(loc.pathname);
   return (
-    <nav className="fixed bottom-0 inset-x-0 z-30 bg-bg/90 backdrop-blur-xl border-t border-line pb-[env(safe-area-inset-bottom)]">
-      <div className="max-w-lg mx-auto grid grid-cols-5 px-1">
+    <nav className="fixed bottom-0 inset-x-0 z-30 bg-bg/90 backdrop-blur-xl border-t border-line pb-[env(safe-area-inset-bottom)] tab:top-0 tab:right-auto tab:w-60 tab:border-t-0 tab:border-r tab:pt-[env(safe-area-inset-top)] tab:pl-[env(safe-area-inset-left)]">
+      <div className="hidden tab:block px-6 pt-7 pb-6">
+        <div className="text-[11px] uppercase tracking-[0.2em] text-muted font-bold">Metodo</div>
+        <div className="text-2xl font-black tracking-tight text-accent leading-none">Kaizen</div>
+      </div>
+      <div className="max-w-lg mx-auto grid grid-cols-5 px-1 tab:grid-cols-1 tab:gap-1 tab:px-3">
         {HUBS.map((t) => {
           const active = t.key === cur;
           return (
             <NavLink key={t.key} to={t.to} end={t.to === '/'}
-              className={`relative flex flex-col items-center justify-center h-16 text-[11px] gap-1 transition ${active ? 'text-accent font-semibold' : 'text-muted'}`}>
-              <span className={`grid place-items-center h-8 w-14 rounded-full transition-all duration-300 ${active ? 'bg-accent/15 scale-100' : 'scale-90'}`}>
+              className={`relative flex flex-col items-center justify-center h-16 text-[11px] gap-1 transition ${active ? 'text-accent font-semibold' : 'text-muted'} tab:flex-row tab:justify-start tab:h-14 tab:gap-3 tab:px-2 tab:text-base tab:rounded-2xl ${active ? 'tab:bg-accent/10' : ''}`}>
+              <span className={`grid place-items-center h-8 w-14 rounded-full transition-all duration-300 ${active ? 'bg-accent/15 scale-100' : 'scale-90'} tab:w-10 tab:h-10 tab:scale-100 tab:bg-transparent`}>
                 <t.Icon size={22} />
               </span>
               {t.label}

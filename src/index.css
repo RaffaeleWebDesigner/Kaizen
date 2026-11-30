@@ -53,3 +53,8 @@ input[type='date'], input[type='time'] { color-scheme: dark; }
 @keyframes kz-bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
 .kz-bounce { animation: kz-bounce 0.8s cubic-bezier(.5,0,.5,1) infinite; }
 @media (prefers-reduced-motion: reduce) { .kz-dash, .kz-bounce { animation: none; } }
+
+/* iPad: la barra delle schede è a lato, quindi in fondo basta un po' d'aria */
+@media (min-width: 700px) and (min-height: 600px) {
+  .pb-nav { padding-bottom: calc(2rem + env(safe-area-inset-bottom)); }
+}
