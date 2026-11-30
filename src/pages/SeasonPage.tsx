@@ -54,7 +54,7 @@ export function SeasonTodayCard() {
   if (!s) {
     return (
       <Link to="/stagione" className="block">
-        <Card><div className="font-semibold">🏟️ Gioca la stagione</div><div className="text-sm text-muted">12 settimane come un campionato: missioni da calciatore, medaglie di forza, 3 boss e un trofeo.</div></Card>
+        <Card><div className="font-semibold">🏟️ Gioca la stagione</div><div className="text-sm text-muted">12 settimane come un campionato: missioni da calciatore, medaglie di forza, 5 boss e un trofeo.</div></Card>
       </Link>
     );
   }
@@ -157,7 +157,7 @@ export default function SeasonPage() {
           <Card className="text-center">
             <div className="text-5xl">🏟️</div>
             <div className="font-black text-xl mt-2">La stagione da 12 settimane</div>
-            <p className="text-sm text-muted mt-1">La scheda Forza, muscolo e calcio giocata come un campionato: punti per ogni seduta, 6 missioni da calciatore, medaglie di forza, un boss ogni 4 settimane e un trofeo finale.</p>
+            <p className="text-sm text-muted mt-1">La scheda Forza, muscolo e calcio giocata come un campionato: punti per ogni seduta, 6 missioni da calciatore, medaglie di forza, 5 boss (settimane 4, 6, 8, 10 e 12) e un trofeo finale.</p>
             {planned ? <p className="text-sm mt-2">Parte {fmtDate(planned)}.</p> : <Button big variant="primary" className="w-full mt-3" onClick={startNow}>Inizia da questa settimana</Button>}
           </Card>
           <Card><ul className="text-sm text-muted list-disc pl-4 space-y-1">{SEASON_RULES.map((r) => <li key={r}>{r}</li>)}</ul></Card>

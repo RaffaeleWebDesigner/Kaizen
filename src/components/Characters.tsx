@@ -117,18 +117,25 @@ export function CoachCard({ ctx, onGo, goLabel }: { ctx: CoachContext; onGo?: ()
 // ---------- I boss della stagione ----------
 
 const BOSS_LOOK = [
-  { body: '#d4572e', dark: '#8f3518', num: '4', extra: 'parastinchi' },
-  { body: '#3f6fd8', dark: '#22428f', num: '5', extra: 'muro' },
-  { body: '#7b3fc4', dark: '#4b2183', num: '10', extra: 'fascia' },
+  { body: '#d4572e', dark: '#8f3518', num: '4', extra: 'parastinchi' }, // Mediano
+  { body: '#1fa774', dark: '#11694a', num: '3', extra: 'velocita' }, // Terzino
+  { body: '#3f6fd8', dark: '#22428f', num: '5', extra: 'muro' }, // Difensore centrale
+  { body: '#e0353f', dark: '#8e1820', num: '9', extra: 'pallone' }, // Bomber
+  { body: '#7b3fc4', dark: '#4b2183', num: '10', extra: 'fascia' }, // Capitano
 ] as const;
 
 export function BossSvg({ n, state = 'future', size = 120 }: { n: number; state?: 'future' | 'open' | 'beaten' | 'missed'; size?: number }) {
-  const look = BOSS_LOOK[(n - 1) % 3];
+  const look = BOSS_LOOK[(n - 1) % BOSS_LOOK.length];
   const ko = state === 'beaten';
   const dim = state === 'missed';
   return (
     <svg width={size} height={size} viewBox="0 0 140 140" className={`overflow-visible ${ko ? '' : state === 'open' ? 'kz-stomp' : 'kz-breathe'}`} style={{ filter: dim ? 'grayscale(0.7) brightness(0.7)' : ko ? 'grayscale(1) brightness(0.6)' : undefined }} aria-hidden>
       <ellipse cx="70" cy="134" rx="44" ry="6" fill="#000" opacity="0.5" />
+      {look.extra === 'velocita' && (
+        <g stroke={look.body} strokeWidth="4" strokeLinecap="round" opacity="0.55" className={state === 'open' ? 'kz-dash' : ''}>
+          <path d="M-14 56h22M-20 74h24M-12 92h18" />
+        </g>
+      )}
       {/* gambe */}
       <rect x="44" y="104" width="18" height="28" rx="7" fill={look.dark} />
       <rect x="78" y="104" width="18" height="28" rx="7" fill={look.dark} />
@@ -148,6 +155,16 @@ export function BossSvg({ n, state = 'future', size = 120 }: { n: number; state?
       {look.extra === 'fascia' && <rect x="112" y="76" width="18" height="8" rx="2" fill="#ffd23f" transform="rotate(20 121 80)" />}
       {look.extra === 'muro' && <path d="M30 40h80" stroke={look.dark} strokeWidth="6" strokeLinecap="round" opacity="0.6" />}
       {look.extra === 'fascia' && <path d="M46 26l8 10 8-14 8 14 8-14 8 14 8-10v-6H46z" fill="#ffd23f" />}
+      {look.extra === 'pallone' && (
+        <>
+          <path d="M44 26l6-16 8 12 6-18 6 18 8-12 6 16z" fill={look.dark} />
+          <g className={state === 'open' ? 'kz-bounce' : ''}>
+            <circle cx="112" cy="124" r="11" fill="#f4f4f4" stroke="#111" strokeWidth="1.5" />
+            <path d="m112 117 5 3.5-2 6h-6l-2-6z" fill="#111" />
+          </g>
+        </>
+      )}
+      {look.extra === 'velocita' && <path d="M30 44c10-14 26-20 40-20" stroke={look.dark} strokeWidth="5" fill="none" strokeLinecap="round" />}
       {/* faccia */}
       {ko ? (
         <g stroke="#111" strokeWidth="4" strokeLinecap="round">

@@ -272,8 +272,8 @@ async function doSync(): Promise<void> {
       }
     }
     for (const b of sum.bosses.filter((x) => x.status === 'beaten')) {
-      const added = await addAuto({ date: b.beatenOn!, title: `Boss battuto: ${b.name}`, description: `Settimana ${b.week} della stagione. ${b.text}`, category: 'palestra', source: 'season', autoKey: `season:${start}:boss:${b.n}` });
-      if (added && recent(b.beatenOn!)) notices.push({ id: `sb-${start}-${b.n}`, kind: 'goal', level: 0, title: `Boss battuto: ${b.name}`, text: `+${POINTS.boss} punti stagione. Più forte di 4 settimane fa, senza mai arrivare al cedimento.` });
+      const added = await addAuto({ date: b.beatenOn!, title: `Boss battuto: ${b.name}`, description: `Settimana ${b.week} della stagione. ${b.text}`, category: 'palestra', source: 'season', autoKey: `season:${start}:boss:${b.key}` });
+      if (added && recent(b.beatenOn!)) notices.push({ id: `sb-${start}-${b.key}`, kind: 'goal', level: 0, title: `Boss battuto: ${b.name}`, text: `+${POINTS.boss} punti stagione. ${b.final ? "Più forte dell’inizio della stagione" : "Più forte di 3 settimane fa"}, senza mai arrivare al cedimento.` });
     }
     if (sum.over) {
       const added = await addAuto({ date: sum.end, title: `${sum.trophy.name}: stagione chiusa`, description: `${sum.points} punti in 12 settimane.`, category: 'palestra', source: 'season', autoKey: `season:${start}:trophy` });

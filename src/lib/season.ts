@@ -172,9 +172,11 @@ export function medalStates(ctx: SeasonCtx, start: string): MedalState[] {
 // ---------- boss ----------
 
 export const BOSSES = [
-  { n: 1, week: 4, name: 'Il Mediano', need: 2, text: 'Batti la settimana 1 su almeno 2 dei 3 esercizi chiave.' },
-  { n: 2, week: 8, name: 'Il Difensore centrale', need: 2, text: 'Batti la settimana 5 su almeno 2 dei 3 esercizi chiave.' },
-  { n: 3, week: 12, name: 'Il Capitano', need: 3, text: 'Batti l’inizio della stagione su tutti e 3 gli esercizi chiave.' },
+  { n: 1, key: 'mediano', week: 4, name: 'Il Mediano', need: 2, final: false, text: 'Batti la settimana 1 su almeno 2 dei 3 esercizi chiave.' },
+  { n: 2, key: 'terzino', week: 6, name: 'Il Terzino', need: 2, final: false, text: 'Batti la settimana 3 su almeno 2 dei 3 esercizi chiave.' },
+  { n: 3, key: 'difensore', week: 8, name: 'Il Difensore centrale', need: 2, final: false, text: 'Batti la settimana 5 su almeno 2 dei 3 esercizi chiave.' },
+  { n: 4, key: 'bomber', week: 10, name: 'Il Bomber', need: 2, final: false, text: 'Batti la settimana 7 su almeno 2 dei 3 esercizi chiave.' },
+  { n: 5, key: 'capitano', week: 12, name: 'Il Capitano', need: 3, final: true, text: 'Batti l’inizio della stagione su tutti e 3 gli esercizi chiave.' },
 ] as const;
 
 export const BOSS_HOWTO =
@@ -182,6 +184,8 @@ export const BOSS_HOWTO =
 
 export interface BossState {
   n: number;
+  key: string;
+  final: boolean;
   name: string;
   week: number;
   text: string;
@@ -202,7 +206,7 @@ export function bossStates(ctx: SeasonCtx, start: string): BossState[] {
     const lifts = MEDAL_LIFTS.map(({ key, label }) => {
       const ids = idsFor(ctx.exercises, key);
       let ref: number | null;
-      if (b.n === 3) ref = medals.find((m) => m.key === key)?.baseline ?? null;
+      if (b.final) ref = medals.find((m) => m.key === key)?.baseline ?? null;
       else {
         const block = entries(ctx, ids, refFrom, addDays(from, -1));
         const firstWeek = block.filter((e) => e.date <= addDays(refFrom, 6));
@@ -228,7 +232,7 @@ export function bossStates(ctx: SeasonCtx, start: string): BossState[] {
       }
     }
     const status: BossState['status'] = beatenOn ? 'beaten' : ctx.today < from ? 'future' : ctx.today > to ? 'missed' : 'open';
-    return { n: b.n, name: b.name, week: b.week, text: b.text, status, from, to, beatenOn, lifts };
+    return { n: b.n, key: b.key, final: b.final, name: b.name, week: b.week, text: b.text, status, from, to, beatenOn, lifts };
   });
 }
 
