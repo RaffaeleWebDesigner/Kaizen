@@ -33,6 +33,7 @@ import RankPage from './pages/RankPage';
 import NoticeHost from './components/NoticeHost';
 import AccountPage from './pages/AccountPage';
 import SeasonPage from './pages/SeasonPage';
+import SupplementsPage from './pages/SupplementsPage';
 
 export default function App() {
   return (
@@ -73,6 +74,7 @@ export default function App() {
           <Route path="/successi" element={<SuccessesPage />} />
           <Route path="/obiettivi" element={<GoalsPage />} />
           <Route path="/rank" element={<RankPage />} />
+          <Route path="/integratori" element={<SupplementsPage />} />
         </Routes>
       </div>
       <BottomNav />

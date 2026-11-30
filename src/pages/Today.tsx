@@ -20,6 +20,7 @@ import { GoalTodayCard } from './GoalsPage';
 import { SeasonTodayCard, useRecovery, useSeason } from './SeasonPage';
 import { LevelUpOverlay, PlayerCard } from '../components/Game';
 import { CoachCard } from '../components/Characters';
+import { SuppTodayCard } from '../components/Supplements';
 import RankBadge from '../components/RankBadge';
 import { levelName } from '../lib/rank';
 import { useRanks } from './RankPage';
@@ -216,6 +217,8 @@ export default function Today() {
             <WeekStrip days={week} today={today} />
           </Card>
         </Link>
+
+        <SuppTodayCard />
 
         {/* Numeri che motivano */}
         <div className="grid grid-cols-2 gap-3">

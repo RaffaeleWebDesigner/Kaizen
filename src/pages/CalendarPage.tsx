@@ -6,6 +6,8 @@ import { useData, type AppData } from '../lib/useData';
 import { addDays, DAY_SHORT_LIST, fmtDateLong, mondayOf, monthName, todayISO, toISO } from '../lib/dates';
 import { trainingDates } from '../lib/football';
 import { createSession } from '../lib/sessionUtils';
+import { DaySuppEditor, PROTEIN_COLOR } from '../components/Supplements';
+import { proteinTotal, useNutritionPrefs, useSuppDays } from '../lib/supplements';
 
 function BigX({ small, color }: { small?: boolean; color: string }) {
   const s = small ? 22 : 38;
@@ -39,7 +41,9 @@ export default function CalendarPage() {
   const today = todayISO();
   const [month, setMonth] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); });
   const [sel, setSel] = useState<string | null>(null);
-  if (!data) return null;
+  const supp = useSuppDays();
+  const prefs = useNutritionPrefs();
+  if (!data || !supp || !prefs) return null;
 
   const first = toISO(month);
   const gridStart = mondayOf(first);
@@ -77,6 +81,7 @@ export default function CalendarPage() {
                 className={`relative aspect-[4/5] rounded-xl border text-left p-1 ${inMonth ? 'bg-surface border-line' : 'bg-transparent border-transparent opacity-40'} ${d === today ? 'ring-2 ring-accent' : ''}`}
               >
                 <span className={`text-xs ${d === today ? 'text-accent font-bold' : 'text-muted'}`}>{Number(d.slice(8))}</span>
+                <SuppMarks c={supp.get(d)?.creatine.length ?? 0} p={supp.has(d) ? proteinTotal(supp.get(d)!) : 0} daily={prefs.creatineDaily} />
                 {info.normal && <BigX color="#c6ff00" />}
                 {!info.normal && info.minima && <BigX small color="#ffb020" />}
                 <span className="absolute bottom-0.5 inset-x-0 text-center text-[11px] leading-none">
@@ -98,11 +103,24 @@ export default function CalendarPage() {
             <div>🏟️ partita</div>
             <div>❌ seduta saltata</div>
             <div>🤒 malattia (giustificata)</div>
+            <div className="flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-full bg-accent" /> creatina presa</div>
+            <div className="flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-full" style={{ background: PROTEIN_COLOR }} /> proteine segnate</div>
           </div>
         </Card>
       </div>
       {sel && <DaySheet date={sel} data={data} onClose={() => setSel(null)} />}
     </div>
+  );
+}
+
+/** Puntini in alto a destra: creatina (verde pieno = tutte le compresse, vuoto = solo alcune) e proteine (azzurro). */
+function SuppMarks({ c, p, daily }: { c: number; p: number; daily: number }) {
+  if (!c && !p) return null;
+  return (
+    <span className="absolute top-1 right-1 flex gap-0.5" aria-label={`Creatina ${c}/${daily}${p ? `, proteine ${p} g` : ''}`}>
+      {c > 0 && <span className={`w-2 h-2 rounded-full ${c >= daily ? 'bg-accent' : 'border border-accent'}`} />}
+      {p > 0 && <span className="w-2 h-2 rounded-full" style={{ background: PROTEIN_COLOR }} />}
+    </span>
   );
 }
 
@@ -165,8 +183,9 @@ function DaySheet({ date, data, onClose }: { date: string; data: AppData; onClos
           </Card>
         )}
         {!info.sessions.length && !info.skipped.length && !info.sick.length && !info.matches.length && !info.training && !cancelMark && (
-          <p className="text-muted text-sm">Niente segnato in questo giorno.</p>
+          <p className="text-muted text-sm">Nessuna seduta segnata in questo giorno.</p>
         )}
+        {!future && <DaySuppEditor date={date} />}
       </div>
 
       {!future && (

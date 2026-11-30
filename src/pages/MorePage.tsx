@@ -16,6 +16,12 @@ const GROUPS = [
     ],
   },
   {
+    title: 'Alimentazione',
+    items: [
+      { to: '/integratori', icon: '💊', title: 'Proteine e creatina', text: 'Quante proteine ti servono e le compresse di ogni giorno' },
+    ],
+  },
+  {
     title: 'Motivazione',
     items: [
       { to: '/lettera', icon: '✉️', title: 'Lettera del giorno 1', text: 'Te la rimostro quando ti fermi troppo' },
