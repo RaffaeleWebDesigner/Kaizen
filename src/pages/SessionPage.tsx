@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Button, Card, Chips, Confirm, Field, Header, NumInput, Sheet, Stepper, inputCls, toast } from '../components/ui';
 import PlateCalc from '../components/PlateCalc';
+import ExerciseGuide from '../components/ExerciseGuide';
 import { setSetting } from '../lib/settings';
 import { syncDerived } from '../lib/derived';
 import RestTimer, { primeAudio, type TimerState } from '../components/RestTimer';
@@ -262,6 +263,7 @@ function ExerciseCard({ log, data, history, sessionDate, onChange, onRemove, onR
               {log.cues.map((c, i) => <li key={i} className="flex gap-2"><span className="text-accent">›</span>{c}</li>)}
             </ul>
           )}
+          <ExerciseGuide ex={data.exById.get(log.exerciseId)} />
 
           {log.isBarbell && (
             <div className="mb-3">

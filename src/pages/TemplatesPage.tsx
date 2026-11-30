@@ -1,25 +1,62 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Card, Header } from '../components/ui';
-import { GROUP_LABEL } from '../db';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { Button, Card, Confirm, Header, toast } from '../components/ui';
+import { db, GROUP_LABEL } from '../db';
 import { useData } from '../lib/useData';
+import { PLAN, PLAN_ID, PLAN_NAME, applyPlan, guideEntry, restorePlan } from '../lib/hypertrophyPlan';
 
 const ORDER = ['A', 'B', 'C', 'MIN'];
 
 export default function TemplatesPage() {
   const data = useData();
+  const plan = useLiveQuery(async () => ({
+    applied: (await db.settings.get('planApplied'))?.value as { id: string; at: number } | undefined,
+    backup: !!(await db.settings.get('planBackup')),
+  }), []);
+  const [ask, setAsk] = useState<'apply' | 'restore' | null>(null);
   if (!data) return null;
+  const applied = plan?.applied?.id === PLAN_ID;
   const templates = [...data.templates].sort((a, b) => ORDER.indexOf(a.code) - ORDER.indexOf(b.code));
   const catalog = data.exercises.filter((e) => !e.archived).sort((a, b) => a.group.localeCompare(b.group) || a.name.localeCompare(b.name));
   return (
     <div className="pb-nav">
       <Header title="Modelli di seduta" back="/altro" />
       <div className="p-4 space-y-3">
+        <Card className={applied ? 'border-accent/40' : ''}>
+          <h2 className="font-bold text-lg">{PLAN_NAME}</h2>
+          <p className="text-sm text-muted mb-2">
+            Full body 3 volte a settimana, sempre le stesse sedute A, B, C per 12 settimane: così ogni esercizio migliora di seduta in seduta.
+            Ogni muscolo grande lavora 2-3 volte a settimana. La seduta minima resta com’è.
+          </p>
+          {!applied && (
+            <ul className="text-sm space-y-1 mb-3">
+              {PLAN.map((p) => (
+                <li key={p.code}><span className="font-semibold">{p.code}</span> · {p.rows.map(([k]) => guideEntry(k).name).join(', ')}</li>
+              ))}
+            </ul>
+          )}
+          {applied ? (
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm text-accent font-semibold">Scheda attiva dal {new Date(plan!.applied!.at).toLocaleDateString('it-IT')}</span>
+              {plan?.backup && <Button variant="ghost" className="text-sm" onClick={() => setAsk('restore')}>Rimetti la scheda di prima</Button>}
+            </div>
+          ) : (
+            <Button variant="primary" className="w-full" onClick={() => setAsk('apply')}>Usa questa scheda</Button>
+          )}
+        </Card>
+        <Confirm open={ask === 'apply'} title="Usare la scheda ipertrofia?" confirmLabel="Usa la scheda"
+          text="I modelli A, B e C diventano quelli della scheda. Le sedute già fatte e i progressi restano tutti. I modelli di adesso vengono salvati e puoi rimetterli quando vuoi."
+          onClose={() => setAsk(null)} onConfirm={async () => { await applyPlan(); toast('Scheda ipertrofia attiva'); }} />
+        <Confirm open={ask === 'restore'} title="Rimettere la scheda di prima?" confirmLabel="Rimetti"
+          text="I modelli A, B e C tornano com’erano prima della scheda ipertrofia. Le sedute fatte non cambiano."
+          onClose={() => setAsk(null)} onConfirm={async () => { if (await restorePlan()) toast('Scheda di prima ripristinata'); }} />
         {templates.map((t) => (
           <Link key={t.id} to={`/modelli/${t.code}`} className="block">
             <Card>
               <div className="flex justify-between items-center mb-2">
                 <h2 className="font-bold text-lg">{t.name}</h2>
-                <span className="text-accent text-sm">Modifica ›</span>
+                <span className="text-accent text-sm shrink-0 whitespace-nowrap">Modifica ›</span>
               </div>
               <ul className="text-sm text-muted space-y-0.5">
                 {t.rows.map((r, i) => {

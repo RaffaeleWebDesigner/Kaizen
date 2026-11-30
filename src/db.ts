@@ -25,6 +25,9 @@ export interface Exercise {
   archived?: boolean;
   barId?: string | null; // bilanciere dell'inventario
   rankKey?: RankKey | null; // esercizio che dà un rank
+  muscles?: string; // muscoli coinvolti (guida)
+  howTo?: string; // come si esegue (guida)
+  tips?: string[]; // consigli e trucchi (guida)
 }
 
 export type RankKey = 'panca' | 'squat' | 'stacco' | 'military' | 'trazioni' | 'dip';

@@ -194,6 +194,7 @@ export async function resetAccount(): Promise<void> {
     await ensureV2();
     await ensureV3();
     await ensureMachines();
+    await (await import('../lib/hypertrophyPlan')).ensureGuide();
     await e.firstSync(user.id, undefined, 'replaceCloud');
     const { syncDerived } = await import('../lib/derived');
     await syncDerived();

@@ -30,7 +30,7 @@ export default function ExerciseEdit() {
 
   const save = async () => {
     if (!ex.name.trim()) return toast('Serve un nome');
-    const clean = { ...ex, name: ex.name.trim(), cues: ex.cues.map((c) => c.trim()).filter(Boolean) };
+    const clean = { ...ex, name: ex.name.trim(), cues: ex.cues.map((c) => c.trim()).filter(Boolean), muscles: ex.muscles?.trim() || undefined, howTo: ex.howTo?.trim() || undefined, tips: (ex.tips ?? []).map((t) => t.trim()).filter(Boolean) };
     if (isNew) await db.exercises.add(clean);
     else {
       await db.exercises.put(clean);
@@ -121,6 +121,19 @@ export default function ExerciseEdit() {
             <input key={i} className={`${inputCls} mb-2`} value={ex.cues[i] ?? ''} placeholder={`Indicazione ${i + 1}`}
               onChange={(e) => { const cues = [...ex.cues]; cues[i] = e.target.value; set({ cues }); }} />
           ))}
+        </Card>
+
+        <Card>
+          <h2 className="font-semibold mb-2">Come si fa e trucchi</h2>
+          <Field label="Muscoli">
+            <input className={inputCls} value={ex.muscles ?? ''} placeholder="es. Tricipiti" onChange={(e) => set({ muscles: e.target.value })} />
+          </Field>
+          <Field label="Esecuzione">
+            <textarea className={`${inputCls} py-2 min-h-[120px]`} value={ex.howTo ?? ''} placeholder="Come si esegue, passo per passo" onChange={(e) => set({ howTo: e.target.value })} />
+          </Field>
+          <Field label="Consigli e trucchi" hint="Uno per riga.">
+            <textarea className={`${inputCls} py-2 min-h-[120px]`} value={(ex.tips ?? []).join('\n')} onChange={(e) => set({ tips: e.target.value.split('\n') })} />
+          </Field>
         </Card>
 
         <Card>
