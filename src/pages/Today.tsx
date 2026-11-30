@@ -1,14 +1,17 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Button, Card, Sheet } from '../components/ui';
+import { Button, Card, CountUp, Ring, Sheet } from '../components/ui';
+import WeekStrip from '../components/WeekStrip';
+import { IconChevron, IconFlame, IconPlay } from '../components/icons';
+import { estimateMin, nextKindOf, weekPlan } from '../lib/week';
 import { db, KIND_LABEL, type SessionKind } from '../db';
 import { useData } from '../lib/useData';
 import { doneSessions, streak, weekStats } from '../lib/stats';
-import { countdown, HEAVY_LEG_SETS, legWarning, matchTime, nextMatch, suggestWeek, templateLegSets, trainingDates } from '../lib/football';
-import { addDays, dayShort, fmtDate, fmtDateLong, mondayOf, todayISO, weekDays, diffDays, weekdayMon } from '../lib/dates';
+import { countdown, HEAVY_LEG_SETS, legWarning, matchTime, nextMatch, templateLegSets } from '../lib/football';
+import { addDays, fmtDate, fmtDateLong, mondayOf, todayISO, diffDays, weekdayMon } from '../lib/dates';
 import { createSession } from '../lib/sessionUtils';
-import { DAILY_LINES, JAR_LINE, MINIMA_LINE, pick } from '../lib/texts';
+import { DAILY_LINES, JAR_LINE, pick } from '../lib/texts';
 import { dueMonthly } from './MonthlyReview';
 import { photoDue } from '../lib/photos';
 import { unlockStatus } from '../lib/challenges';
@@ -52,11 +55,8 @@ export default function Today() {
   const open = sessions.find((s) => s.status === 'in_progress');
   const match = nextMatch(matches, now);
   const monday = mondayOf(today);
-  const trainings = trainingDates(monday, addDays(monday, 6), settings.trainingWeekday, settings.startDate, marks);
-  const suggested = suggestWeek(monday, matches, trainings, today, Math.max(0, (cur?.target ?? 3) - (cur?.done ?? 0)));
   const doneToday = done.filter((s) => s.date === today);
-  const lastABC = done.find((s) => ['A', 'B', 'C'].includes(s.kind));
-  const nextKind: SessionKind = lastABC ? ({ A: 'B', B: 'C', C: 'A' } as Record<string, SessionKind>)[lastABC.kind] : 'A';
+  const nextKind: SessionKind = nextKindOf(sessions);
   const backupRef = settings.lastBackupAt ?? settings.createdAt;
   const backupDue = Date.now() - backupRef > 14 * 86400000;
   const prevMonday = addDays(monday, -7);
@@ -93,26 +93,35 @@ export default function Today() {
     start(kind);
   };
 
+  const heroKind: SessionKind = focusMin ? 'MIN' : nextKind;
+  const heroTpl = data.templates.find((t) => t.code === heroKind);
+  const heroEx = (heroTpl?.rows ?? []).map((r) => data.exById.get(r.exerciseId)?.name).filter(Boolean) as string[];
+  const week = weekPlan(sessions, marks, matches, settings, monday, today);
+  const prevMs = [0, ...[25, 50, 100, 150, 200, 250, 300, 365, 500, 750, 1000].filter((n) => n < (nextMs ?? 0))].pop() ?? 0;
+  const todos: { to: string; icon: string; title: string; text: string; tone?: string }[] = [];
+  if (reviewDue) todos.push({ to: `/revisioni?settimana=${reviewWeek}`, icon: '🪞', title: 'Revisione della domenica', text: '1 minuto: i numeri li ho già messi io' });
+  if (monthlyN !== null) todos.push({ to: `/revisioni/mese/${monthlyN}`, icon: '📊', title: 'Punto del mese', text: 'Peso, misure, carichi e costanza a confronto', tone: 'text-accent' });
+  if (photoDue(photos, settings.startDate, today)) todos.push({ to: '/foto', icon: '📷', title: 'Foto dei progressi', text: 'Nuovo blocco: frontale e laterale' });
+  if (settings.gymDays.length === 0) todos.push({ to: '/promemoria', icon: '⏰', title: 'Imposta i promemoria', text: 'Giorni di palestra nel calendario del telefono' });
+  if (backupDue) todos.push({ to: '/dati', icon: '💾', title: 'Fai un backup', text: settings.lastBackupAt ? 'L’ultimo ha più di 14 giorni' : 'Non hai ancora salvato una copia', tone: 'text-minima' });
+
   return (
     <div className="pb-nav">
       <header className="px-4 pt-safe">
-        <div className="pt-5 pb-2 flex items-end justify-between">
-          <div>
-            <div className="text-xs uppercase tracking-[0.2em] text-accent font-bold">Metodo Kaizen</div>
-            <h1 className="text-2xl font-bold capitalize">{fmtDateLong(today)}</h1>
+        <div className="pt-5 pb-1 flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-[11px] uppercase tracking-[0.2em] text-accent font-bold">Metodo Kaizen</div>
+            <h1 className="text-2xl font-bold capitalize leading-tight">{fmtDateLong(today)}</h1>
           </div>
+          <Link to="/rank" className="shrink-0 flex items-center gap-1.5 bg-surface border border-line rounded-full pl-1.5 pr-3 h-10 active:scale-95 transition">
+            {rank?.overall ? <RankBadge level={rank.overall} size={28} /> : <span className="w-7 text-center">◇</span>}
+            <span className="text-xs font-semibold">{rank?.overall ? levelName(rank.overall) : 'Rank'}</span>
+          </Link>
         </div>
-        <p className="text-muted">{pick(DAILY_LINES)}</p>
+        <p className="text-muted text-sm">{pick(DAILY_LINES)}</p>
       </header>
 
       <div className="p-4 space-y-3">
-        {gymDay && nothingToday && (
-          <Card className="bg-accent text-black border-accent">
-            <div className="font-black text-lg">Oggi è giorno di palestra</div>
-            {plan && <div className="font-semibold">{planSentence(plan)}</div>}
-            <div className="text-sm">{late ? 'È tardi? Fai la minima: 10-15 minuti e conta.' : 'Presentati. Il resto si sistema.'}</div>
-          </Card>
-        )}
         {!twice && recovery && nothingToday && !open && (
           <Card className="border-minima/60">
             <div className="font-black text-minima">🔁 Ritorno lampo</div>
@@ -120,113 +129,119 @@ export default function Today() {
           </Card>
         )}
         {twice && (
-          <Card className="border-minima/60" >
+          <Card className="border-minima/60">
             <div className="font-black text-lg text-minima">Mai due volte di fila</div>
             <div className="text-sm text-muted">{twice} Oggi conta solo presentarsi: mettiti le scarpe e fai la minima.</div>
             {recovery && <div className="text-sm mt-1 font-semibold">🔁 {recovery}</div>}
           </Card>
         )}
-        {focusMin && (
-          <Button big variant="primary" className="w-full min-h-[80px] flex flex-col items-center justify-center" onClick={() => tryStart('MIN')}>
-            <span className="text-xl">👟 Mi metto solo le scarpe</span>
-            <span className="text-xs font-normal">seduta minima, 10-15 minuti</span>
-          </Button>
-        )}
-        {open && (
-          <Link to={`/seduta/${open.id}`}>
-            <Card className="border-accent bg-accent/10">
-              <div className="font-bold text-accent">Seduta in corso: {KIND_LABEL[open.kind]}</div>
-              <div className="text-sm text-muted">Tocca per riprendere da dove eri rimasto.</div>
-            </Card>
+
+        {/* Hero: una sola cosa da fare adesso */}
+        {open ? (
+          <Link to={`/seduta/${open.id}`} className="block kz-rise">
+            <div className="rounded-3xl p-5 bg-gradient-to-br from-accent to-[#8fd400] text-black">
+              <div className="text-xs uppercase tracking-widest font-bold opacity-70">Seduta in corso</div>
+              <div className="text-2xl font-black">{KIND_LABEL[open.kind]}</div>
+              <div className="mt-3 h-14 rounded-2xl bg-black text-accent font-bold grid place-items-center text-lg">Riprendi ›</div>
+            </div>
           </Link>
+        ) : doneToday.length > 0 ? (
+          <div className="rounded-3xl p-5 bg-surface border border-accent/50 kz-rise">
+            <div className="text-xs uppercase tracking-widest text-accent font-bold">Oggi fatto</div>
+            <div className="text-2xl font-black">✓ {doneToday.map((x) => KIND_LABEL[x.kind]).join(' + ')}</div>
+            <p className="text-sm text-muted mt-1">Ottimo così. Il prossimo passo è recuperare bene.</p>
+          </div>
+        ) : (
+          <div className={`rounded-3xl p-5 kz-rise ${heroKind === 'MIN' ? 'bg-gradient-to-br from-minima to-[#ff8a00] text-black' : 'bg-gradient-to-br from-accent to-[#8fd400] text-black'}`}>
+            <div className="flex justify-between items-start gap-2">
+              <div className="text-xs uppercase tracking-widest font-bold opacity-70">
+                {gymDay ? 'Oggi è giorno di palestra' : heroKind === 'MIN' ? 'Oggi basta presentarsi' : 'Prossima seduta'}
+              </div>
+              {heroTpl && <div className="text-xs font-semibold opacity-70 whitespace-nowrap">~{estimateMin(heroTpl.rows)} min</div>}
+            </div>
+            <div className="text-[28px] leading-tight font-black mt-0.5">{heroKind === 'MIN' ? '👟 Mi metto solo le scarpe' : heroTpl?.name ?? KIND_LABEL[heroKind]}</div>
+            {plan && <div className="text-sm font-semibold mt-1">{planSentence(plan)}</div>}
+            {heroEx.length > 0 && (
+              <div className="text-sm mt-2 opacity-80 leading-snug">{heroEx.slice(0, 4).join(' · ')}{heroEx.length > 4 ? ` · +${heroEx.length - 4}` : ''}</div>
+            )}
+            {late && heroKind === 'MIN' && <div className="text-sm mt-1">È tardi? 10-15 minuti e conta.</div>}
+            <button className="mt-4 w-full h-16 rounded-2xl bg-black text-accent font-black text-xl flex items-center justify-center gap-2 active:scale-[0.97] transition" onClick={() => tryStart(heroKind)}>
+              <IconPlay size={22} /> Inizia
+            </button>
+          </div>
         )}
 
-        <Card className="text-center">
-          <div className="text-xs uppercase tracking-widest text-muted">Barattolo · sedute fatte</div>
-          <div className="text-7xl font-black text-accent tabular leading-none my-2" data-testid="cookie-jar">{done.length}</div>
-          <p className="text-sm text-muted">{JAR_LINE}</p>
-          {nextMs && (
-            <p className="text-xs text-muted mt-2">
-              Prossimo traguardo: <b className="text-ink">{nextMs}</b> (mancano {nextMs - done.length})
-              {settings.rewards[String(nextMs)] ? <> · 🎁 {settings.rewards[String(nextMs)]}</> : null}
-            </p>
-          )}
-          {medals.length > 0 && (
-            <Link to="/sfide" className="flex flex-wrap justify-center gap-2 mt-3">
-              {medals.map((m) => (
-                <span key={m.id} className="flex flex-col items-center text-[10px] text-muted" title={challenges.find((c) => c.id === m.challengeId)?.name}>
-                  <Medal size={30} />{fmtDate(m.date)}
-                </span>
-              ))}
-            </Link>
-          )}
-        </Card>
+        {/* Altre scelte, piccole */}
+        {(!twice || showAll) ? (
+          <div className="grid grid-cols-5 gap-1.5">
+            {(['A', 'B', 'C'] as const).map((k) => (
+              <button key={k} onClick={() => tryStart(k)} className={`h-12 rounded-2xl font-black active:scale-95 transition ${k === heroKind ? 'bg-surface2 text-accent border border-accent/50' : 'bg-surface2 border border-line'}`}>{k}</button>
+            ))}
+            <button onClick={() => tryStart('MIN')} className={`h-12 rounded-2xl text-xs font-semibold active:scale-95 transition border ${heroKind === 'MIN' ? 'border-minima text-minima bg-minima/10' : 'border-minima/40 text-minima bg-minima/5'}`}>👟 Minima</button>
+            <button onClick={() => start('FREE')} className="h-12 rounded-2xl text-xs font-semibold bg-surface2 border border-line active:scale-95 transition">Libera</button>
+          </div>
+        ) : (
+          <Button className="w-full" onClick={() => setShowAll(true)}>Altre sedute (A, B, C)</Button>
+        )}
 
+        {/* Settimana */}
+        <Link to="/scheda" className="block">
+          <Card>
+            <div className="flex items-center gap-4 mb-3">
+              <Ring value={cur?.done ?? 0} max={cur?.target ?? 3} size={64}>
+                <span className="text-lg font-black tabular">{cur?.done ?? 0}<span className="text-muted text-sm">/{cur?.target ?? 3}</span></span>
+              </Ring>
+              <div className="flex-1 min-w-0">
+                <div className="text-xs uppercase tracking-wide text-muted">Questa settimana</div>
+                <div className="font-bold leading-tight">
+                  {(cur?.done ?? 0) >= (cur?.target ?? 3) ? 'Settimana chiusa 💪' : `Mancano ${(cur?.target ?? 3) - (cur?.done ?? 0)} sedute`}
+                </div>
+                {cur && cur.sick > 0 && <div className="text-xs text-muted">previsto ridotto per malattia</div>}
+              </div>
+              <div className="text-center shrink-0">
+                <div className="flex items-center gap-0.5 text-minima"><IconFlame size={20} /><span className="text-2xl font-black tabular">{st}</span></div>
+                <div className="text-[10px] text-muted leading-tight">settimane<br />di fila</div>
+              </div>
+            </div>
+            <WeekStrip days={week} today={today} />
+          </Card>
+        </Link>
+
+        {/* Numeri che motivano */}
         <div className="grid grid-cols-2 gap-3">
+          <Card className="relative overflow-hidden">
+            <div className="text-xs uppercase tracking-wide text-muted">Barattolo</div>
+            <div className="text-5xl font-black text-accent tabular leading-none mt-1" data-testid="cookie-jar"><CountUp value={done.length} /></div>
+            <div className="text-xs text-muted mt-1">sedute fatte</div>
+            {nextMs && (
+              <>
+                <div className="h-1.5 rounded-full bg-surface2 mt-2 overflow-hidden">
+                  <div className="h-full bg-accent rounded-full transition-all duration-700" style={{ width: `${Math.min(100, ((done.length - prevMs) / (nextMs - prevMs)) * 100)}%` }} />
+                </div>
+                <div className="text-[11px] text-muted mt-1">
+                  {nextMs - done.length} a quota <b className="text-ink">{nextMs}</b>{settings.rewards[String(nextMs)] ? ` · 🎁 ${settings.rewards[String(nextMs)]}` : ''}
+                </div>
+              </>
+            )}
+          </Card>
           <Link to="/successi">
             <Card className="h-full">
-              <div className="text-xs uppercase tracking-wide text-muted">Barattolo dei successi</div>
-              <div className="text-3xl font-bold text-accent">{successCount}</div>
-              <div className="text-xs text-muted">aprilo nei momenti di calo</div>
-            </Card>
-          </Link>
-          <Link to="/rank">
-            <Card className="h-full flex items-center gap-2">
-              {rank?.overall ? <RankBadge level={rank.overall} size={44} /> : <span className="text-3xl">◇</span>}
-              <div className="min-w-0">
-                <div className="text-xs uppercase tracking-wide text-muted">Rank</div>
-                <div className="font-bold leading-tight">{rank?.overall ? levelName(rank.overall) : 'ancora nessuno'}</div>
-              </div>
+              <div className="text-xs uppercase tracking-wide text-muted">Successi</div>
+              <div className="text-5xl font-black tabular leading-none mt-1"><CountUp value={successCount} /></div>
+              <div className="text-xs text-muted mt-1">nel barattolo dei successi: aprilo nei momenti di calo</div>
             </Card>
           </Link>
         </div>
-
-        <div className="grid grid-cols-2 gap-3">
-          <Card>
-            <div className="text-xs uppercase tracking-wide text-muted">Striscia</div>
-            <div className="text-3xl font-bold">{st} <span className="text-base font-normal text-muted">{st === 1 ? 'settimana' : 'settimane'}</span></div>
-            <div className="text-xs text-muted">di fila con almeno 2 sedute</div>
-          </Card>
-          <Card>
-            <div className="text-xs uppercase tracking-wide text-muted">Questa settimana</div>
-            <div className="text-3xl font-bold">{cur?.done ?? 0}<span className="text-muted text-xl">/{cur?.target ?? 3}</span></div>
-            <div className="flex gap-1 mt-1">
-              {Array.from({ length: Math.max(cur?.target ?? 3, cur?.done ?? 0) }, (_, i) => (
-                <span key={i} className={`h-2 flex-1 rounded-full ${i < (cur?.done ?? 0) ? 'bg-accent' : 'bg-line'}`} />
-              ))}
-            </div>
-            {cur && cur.sick > 0 && <div className="text-xs text-muted mt-1">previsto ridotto per malattia</div>}
-          </Card>
-        </div>
-
-        {doneToday.length > 0 && !open && (
-          <p className="text-center text-accent font-semibold">Oggi hai già fatto {doneToday.length === 1 ? 'una seduta' : `${doneToday.length} sedute`}. Ottimo così.</p>
+        {medals.length > 0 && (
+          <Link to="/sfide" className="flex flex-wrap justify-center gap-2">
+            {medals.map((m) => (
+              <span key={m.id} className="flex flex-col items-center text-[10px] text-muted" title={challenges.find((c) => c.id === m.challengeId)?.name}>
+                <Medal size={30} />{fmtDate(m.date)}
+              </span>
+            ))}
+          </Link>
         )}
-
-        {twice && !showAll ? (
-          <Button className="w-full" onClick={() => setShowAll(true)}>Altre sedute (A, B, C)</Button>
-        ) : (
-        <div className="grid grid-cols-3 gap-2 pt-1">
-          {(['A', 'B', 'C'] as const).map((k) => (
-            <Button key={k} variant={k === nextKind ? 'primary' : 'secondary'} className="min-h-[88px] flex flex-col items-center justify-center" onClick={() => tryStart(k)}>
-              <span className="text-xs font-normal opacity-80">Inizia seduta</span>
-              <span className="text-3xl font-black">{k}</span>
-              {k === nextKind && <span className="text-[10px] font-normal">la prossima</span>}
-            </Button>
-          ))}
-        </div>
-        )}
-        {!focusMin && (
-          <Button big variant="minima" className="w-full flex flex-col items-center justify-center" onClick={() => tryStart('MIN')}>
-            <span>👟 Mi metto solo le scarpe</span>
-            <span className="text-xs font-normal opacity-80">seduta minima, 10-15 minuti</span>
-          </Button>
-        )}
-        <p className="text-xs text-muted text-center -mt-1">{MINIMA_LINE}</p>
-        <div className="grid grid-cols-2 gap-2">
-          <Button big variant="danger" onClick={() => nav('/salta')}>Segna seduta saltata</Button>
-          <Button big onClick={() => start('FREE')}>Seduta libera</Button>
-        </div>
+        <p className="text-xs text-muted text-center">{JAR_LINE}</p>
 
         <SeasonTodayCard />
         <GoalTodayCard />
@@ -234,89 +249,46 @@ export default function Today() {
         {match && (
           <Link to="/calcio" className="block">
             <Card className="flex items-center gap-3">
-              <div className="text-3xl" aria-hidden>🏟️</div>
-              <div className="flex-1">
+              <div className="w-12 h-12 rounded-2xl bg-surface2 grid place-items-center text-2xl shrink-0" aria-hidden>🏟️</div>
+              <div className="flex-1 min-w-0">
                 <div className="text-xs uppercase tracking-wide text-muted">Prossima partita</div>
-                <div className="font-semibold capitalize">{fmtDateLong(match.date)} · {match.time}{match.venue ? ` · ${match.venue}` : ''}</div>
+                <div className="font-semibold capitalize truncate">{fmtDateLong(match.date)} · {match.time}</div>
               </div>
-              <div className="text-right">
-                <div className="text-xl font-bold text-accent tabular">{countdown(matchTime(match), now)}</div>
-              </div>
+              <div className="text-xl font-black text-accent tabular">{countdown(matchTime(match), now)}</div>
             </Card>
           </Link>
         )}
 
-        {suggested.length > 0 && cur && cur.done < cur.target && (
-          <Link to="/calcio" className="block">
-            <Card>
-              <div className="text-xs uppercase tracking-wide text-muted mb-2">Giorni consigliati per la palestra</div>
-              <div className="flex gap-2">
-                {weekDays(monday).map((d) => {
-                  const sug = suggested.find((x) => x.date === d);
-                  const isMatch = matches.some((m) => m.date === d);
-                  const did = done.some((s) => s.date === d);
-                  return (
-                    <div key={d} className={`flex-1 text-center rounded-xl py-1.5 text-xs ${d === today ? 'ring-1 ring-ink' : ''} ${did ? 'bg-accent text-black font-bold' : sug ? (sug.legsOk ? 'bg-accent/20 text-accent' : 'bg-minima/20 text-minima') : 'bg-surface2 text-muted'}`}>
-                      {dayShort(d)}
-                      <div className="text-[10px]">{did ? '✓' : isMatch ? '🏟️' : trainings.includes(d) ? '⚽' : sug ? (sug.legsOk ? 'gym' : 'alto') : ''}</div>
-                    </div>
-                  );
-                })}
-              </div>
-            </Card>
-          </Link>
-        )}
-
-        {photoDue(photos, settings.startDate, today) && (
-          <Link to="/foto" className="block">
-            <Card>
-              <div className="font-semibold">📷 Foto dei progressi</div>
-              <div className="text-sm text-muted">Nuovo blocco di 4 settimane: due scatti, frontale e laterale.</div>
-            </Card>
-          </Link>
-        )}
         {!unlock.unlocked ? (
           <Link to="/sfide" className="block"><UnlockCard u={unlock} compact /></Link>
         ) : nextChallenge ? (
           <Link to="/sfide" className="block">
             <Card className="border-accent/50">
-              <div className="font-semibold">Prossima sfida: {challenges.find((c) => c.id === nextChallenge.challengeId)?.name}</div>
+              <div className="font-semibold">🔥 Prossima sfida: {challenges.find((c) => c.id === nextChallenge.challengeId)?.name}</div>
               <div className="text-sm text-muted capitalize">{fmtDateLong(nextChallenge.date)}</div>
             </Card>
           </Link>
-        ) : (
-          <Link to="/sfide" className="block"><Card><div className="font-semibold">Sfide sbloccate</div><div className="text-sm text-muted">Programmane una, nei giorni compatibili con il calcio.</div></Card></Link>
-        )}
-        {settings.gymDays.length === 0 && (
-          <Link to="/promemoria" className="block">
-            <Card><div className="font-semibold">Imposta i promemoria</div><div className="text-sm text-muted">Scegli i giorni di palestra e mettili nel calendario del telefono.</div></Card>
-          </Link>
-        )}
-        {backupDue && (
-          <Link to="/dati" className="block">
-            <Card className="border-minima/50">
-              <div className="font-semibold text-minima">Fai un backup</div>
-              <div className="text-sm text-muted">{settings.lastBackupAt ? 'L’ultimo ha più di 14 giorni.' : 'Non hai ancora salvato una copia dei dati.'} I dati vivono solo su questo telefono.</div>
+        ) : null}
+
+        {todos.length > 0 && (
+          <section>
+            <h2 className="text-xs uppercase tracking-widest text-muted px-1 mb-2">Da fare</h2>
+            <Card className="p-0 divide-y divide-line overflow-hidden">
+              {todos.map((t) => (
+                <Link key={t.to} to={t.to} className="flex items-center gap-3 px-4 min-h-[60px] active:bg-surface2">
+                  <span className="text-xl w-7 text-center" aria-hidden>{t.icon}</span>
+                  <span className="flex-1 min-w-0 py-2">
+                    <span className={`block font-semibold ${t.tone ?? ''}`}>{t.title}</span>
+                    <span className="block text-xs text-muted">{t.text}</span>
+                  </span>
+                  <IconChevron size={18} className="text-muted" />
+                </Link>
+              ))}
             </Card>
-          </Link>
-        )}
-        {reviewDue && (
-          <Link to={`/revisioni?settimana=${reviewWeek}`} className="block">
-            <Card>
-              <div className="font-semibold">Revisione della domenica · 1 minuto</div>
-              <div className="text-sm text-muted">I numeri li ho già messi io: tu scrivi solo una cosa da migliorare.</div>
-            </Card>
-          </Link>
-        )}
-        {monthlyN !== null && (
-          <Link to={`/revisioni/mese/${monthlyN}`} className="block">
-            <Card className="border-accent/50">
-              <div className="font-semibold text-accent">Punto del mese</div>
-              <div className="text-sm text-muted">Sono passate altre 4 settimane: guarda peso, misure, carichi e costanza a confronto.</div>
-            </Card>
-          </Link>
+          </section>
         )}
 
+        <button className="w-full text-sm text-muted py-3 active:text-danger" onClick={() => nav('/salta')}>Oggi salto: segna la seduta saltata</button>
       </div>
 
       {showLetter && settings.letterCurrent && (

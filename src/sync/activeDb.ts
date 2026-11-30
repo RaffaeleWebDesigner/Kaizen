@@ -23,6 +23,7 @@ function write(k: string, v: unknown) {
 }
 
 export function activeDbName(): string {
+  if (import.meta.env?.VITE_PREVIEW) return 'kaizen-anteprima';
   return read<string>(ACTIVE, 'kaizen');
 }
 export function isFreshDb(name = activeDbName()): boolean {

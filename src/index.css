@@ -22,3 +22,13 @@ input[type='date'], input[type='time'] { color-scheme: dark; }
 .kz-pop { animation: kz-pop 0.9s cubic-bezier(.2,.9,.3,1.2) both; }
 .kz-spin { animation: kz-spin 12s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .kz-pop, .kz-spin { animation: none; } }
+
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+@keyframes kz-flash { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.35); } }
+.kz-flash { animation: kz-flash 0.5s ease-in-out 3; }
+@keyframes kz-rise { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
+.kz-rise { animation: kz-rise 0.35s ease-out both; }
+@keyframes kz-confetti { 0% { transform: translate3d(0, -10vh, 0) rotate(0); opacity: 1; } 100% { transform: translate3d(var(--dx), 105vh, 0) rotate(var(--rot)); opacity: 0.9; } }
+.kz-confetti { position: fixed; top: 0; width: 8px; height: 14px; border-radius: 2px; animation: kz-confetti var(--dur) cubic-bezier(.2,.6,.4,1) var(--delay) both; pointer-events: none; z-index: 60; }
+@media (prefers-reduced-motion: reduce) { .kz-flash, .kz-rise, .kz-confetti { animation: none; } .kz-confetti { display: none; } }

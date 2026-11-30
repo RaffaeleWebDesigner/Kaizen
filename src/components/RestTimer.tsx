@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { playRestEnd, primeAudio } from '../lib/sound';
 
 export interface TimerState {
   endAt: number;
@@ -6,33 +7,7 @@ export interface TimerState {
   label: string;
 }
 
-let audioCtx: AudioContext | null = null;
-export function primeAudio() {
-  try {
-    if (!audioCtx) audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
-    if (audioCtx.state === 'suspended') audioCtx.resume();
-  } catch {
-    /* niente audio */
-  }
-}
-
-function beep() {
-  try {
-    if (!audioCtx) return;
-    [0, 0.25, 0.5].forEach((t) => {
-      const o = audioCtx!.createOscillator();
-      const g = audioCtx!.createGain();
-      o.frequency.value = 880;
-      g.gain.setValueAtTime(0.25, audioCtx!.currentTime + t);
-      g.gain.exponentialRampToValueAtTime(0.001, audioCtx!.currentTime + t + 0.2);
-      o.connect(g).connect(audioCtx!.destination);
-      o.start(audioCtx!.currentTime + t);
-      o.stop(audioCtx!.currentTime + t + 0.2);
-    });
-  } catch {
-    /* niente audio */
-  }
-}
+export { primeAudio };
 
 export default function RestTimer({ timer, onChange }: { timer: TimerState | null; onChange: (t: TimerState | null) => void }) {
   const [now, setNow] = useState(Date.now());
@@ -48,8 +23,9 @@ export default function RestTimer({ timer, onChange }: { timer: TimerState | nul
   useEffect(() => {
     if (timer && now >= timer.endAt && !fired.current) {
       fired.current = true;
-      navigator.vibrate?.([300, 150, 300, 150, 300]);
-      beep();
+      navigator.vibrate?.([300, 150, 300]);
+      // se l'app torna in primo piano molto dopo la fine, niente suono a sorpresa
+      if (now - timer.endAt < 60000) playRestEnd();
     }
   }, [now, timer]);
 
@@ -62,8 +38,8 @@ export default function RestTimer({ timer, onChange }: { timer: TimerState | nul
 
   return (
     <div className="fixed inset-x-0 bottom-0 z-40 pb-[env(safe-area-inset-bottom)]">
-      <div className={`max-w-lg mx-auto m-2 rounded-3xl border overflow-hidden ${over ? 'bg-accent text-black border-accent' : 'bg-surface2 border-line'}`}>
-        {!over && <div className="h-1 bg-accent transition-all" style={{ width: `${pct}%` }} />}
+      <div className={`max-w-lg mx-auto m-2 rounded-3xl border overflow-hidden ${over ? 'bg-accent text-black border-accent kz-flash' : 'bg-surface2 border-line'}`}>
+        {!over && <div className="h-1.5 bg-accent transition-all duration-300" style={{ width: `${pct}%` }} />}
         <div className="flex items-center gap-2 p-3">
           <div className="flex-1 min-w-0">
             <div className={`text-xs ${over ? '' : 'text-muted'} truncate`}>{over ? 'Recupero finito: vai con la prossima serie' : `Recupero · ${timer.label}`}</div>

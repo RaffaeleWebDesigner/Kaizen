@@ -1,40 +1,74 @@
 import { Link } from 'react-router-dom';
-import { Card, Header } from '../components/ui';
+import { Card } from '../components/ui';
+import { IconChevron } from '../components/icons';
+import { useSync } from '../sync';
+import { useData } from '../lib/useData';
+import { doneSessions } from '../lib/stats';
+import { fmtDateFull } from '../lib/dates';
 
-const ITEMS = [
-  { to: '/account', icon: '🔄', title: 'Account e sincronizzazione', text: 'Stessi progressi su iPhone e PC' },
-  { to: '/modelli', icon: '📋', title: 'Modelli di seduta', text: 'A, B, C e Minima: esercizi, serie, fasce e carichi' },
-  { to: '/foto', icon: '📷', title: 'Foto dei progressi', text: 'Frontale e laterale ogni 4 settimane, confronto prima/dopo' },
-  { to: '/stagione', icon: '🏟️', title: 'Stagione', text: '12 settimane come un campionato: missioni, medaglie, boss e trofeo' },
-  { to: '/obiettivi', icon: '🎯', title: 'Obiettivi', text: 'Traguardi a tappe piccole, senza scadenze' },
-  { to: '/sfide', icon: '🔥', title: 'Sfide Goggins', text: 'Dure ma sicure, si sbloccano con la costanza' },
-  { to: '/successi', icon: '🫙', title: 'Barattolo dei successi', text: 'I tuoi successi, verificati con i dati' },
-  { to: '/rank', icon: '💎', title: 'Rank', text: 'Livello di forza stimato, da Rame a Super Lega' },
-  { to: '/promemoria', icon: '⏰', title: 'Promemoria', text: 'Giorni di palestra nel calendario del telefono (.ics)' },
-  { to: '/calcio', icon: '⚽', title: 'Calcio e pianificazione', text: 'Partite, allenamenti e i 3 giorni migliori per la palestra' },
-  { to: '/revisioni', icon: '🪞', title: 'Revisioni', text: 'Revisione settimanale e punto del mese' },
-  { to: '/dati', icon: '💾', title: 'Dati e backup', text: 'Riepilogo per il coach, JSON, CSV' },
-  { to: '/impostazioni', icon: '⚙️', title: 'Impostazioni', text: 'Attrezzatura, lettera del giorno 1, soglie rank' },
+const GROUPS = [
+  {
+    title: 'Allenamento',
+    items: [
+      { to: '/suoni', icon: '🔊', title: 'Suoni', text: 'Clacson, fischietto o campana a fine recupero' },
+      { to: '/promemoria', icon: '⏰', title: 'Promemoria e piano', text: 'Giorni di palestra e "se… allora" nel calendario del telefono' },
+      { to: '/attrezzatura', icon: '🏋️', title: 'Attrezzatura', text: 'Dischi, bilancieri e pacco pesi' },
+    ],
+  },
+  {
+    title: 'Motivazione',
+    items: [
+      { to: '/lettera', icon: '✉️', title: 'Lettera del giorno 1', text: 'Te la rimostro quando ti fermi troppo' },
+    ],
+  },
+  {
+    title: 'Dati',
+    items: [
+      { to: '/account', icon: '🔄', title: 'Account e sincronizzazione', text: 'Stessi progressi su iPhone e PC' },
+      { to: '/dati', icon: '💾', title: 'Dati e backup', text: 'Riepilogo per il coach, JSON, CSV' },
+      { to: '/impostazioni', icon: '⚙️', title: 'Impostazioni', text: 'Obiettivo settimanale, soglie rank' },
+    ],
+  },
 ];
 
 export default function MorePage() {
+  const sync = useSync();
+  const data = useData();
+  const done = data ? doneSessions(data.sessions).length : 0;
   return (
     <div className="pb-nav">
-      <Header title="Altro" />
-      <div className="p-4 space-y-2">
-        {ITEMS.map((i) => (
-          <Link key={i.to} to={i.to} className="block">
-            <Card className="flex items-center gap-3 p-4">
-              <span className="text-2xl" aria-hidden>{i.icon}</span>
-              <div className="flex-1">
-                <div className="font-semibold">{i.title}</div>
-                <div className="text-sm text-muted">{i.text}</div>
-              </div>
-              <span className="text-muted">›</span>
+      <header className="sticky top-0 z-20 bg-bg/90 backdrop-blur-xl border-b border-line pt-safe"><h1 className="h-14 px-4 flex items-center text-2xl font-bold tracking-tight">Tu</h1></header>
+      <div className="p-4 space-y-4">
+        <Card className="flex items-center gap-4">
+          <div className="w-14 h-14 rounded-full bg-accent text-black grid place-items-center text-2xl font-black shrink-0">K</div>
+          <div className="min-w-0">
+            <div className="font-bold truncate">{sync.email ?? 'Metodo Kaizen'}</div>
+            <div className="text-sm text-muted">
+              {done} sedute{data ? ` dal ${fmtDateFull(data.settings.startDate)}` : ''}
+            </div>
+            <div className={`text-xs mt-0.5 ${sync.phase === 'ok' ? 'text-accent' : 'text-muted'}`}>
+              {sync.phase === 'ok' ? '● sincronizzato' : sync.phase === 'error' ? '● errore di sincronizzazione' : sync.phase === 'signedOut' || sync.phase === 'notLinked' ? '○ solo su questo dispositivo' : ''}
+            </div>
+          </div>
+        </Card>
+        {GROUPS.map((g) => (
+          <section key={g.title}>
+            <h2 className="text-xs uppercase tracking-widest text-muted px-1 mb-2">{g.title}</h2>
+            <Card className="p-0 divide-y divide-line overflow-hidden">
+              {g.items.map((i) => (
+                <Link key={i.to} to={i.to} className="flex items-center gap-3 px-4 min-h-[64px] active:bg-surface2">
+                  <span className="text-xl w-8 text-center" aria-hidden>{i.icon}</span>
+                  <div className="flex-1 min-w-0 py-2">
+                    <div className="font-semibold">{i.title}</div>
+                    <div className="text-xs text-muted">{i.text}</div>
+                  </div>
+                  <IconChevron size={18} className="text-muted" />
+                </Link>
+              ))}
             </Card>
-          </Link>
+          </section>
         ))}
-        <Card className="mt-4">
+        <Card>
           <p className="font-semibold mb-1">Le due regole</p>
           <p className="text-sm text-muted"><b className="text-ink">Kaizen decide quanto:</b> +1 ripetizione o il carico più piccolo possibile, sempre 2-3 ripetizioni di margine, 30-45 minuti.</p>
           <p className="text-sm text-muted mt-1"><b className="text-ink">Presentarsi decide se:</b> si va sempre. Nei giorni no c’è la seduta minima, e conta.</p>

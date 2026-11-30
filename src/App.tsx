@@ -1,4 +1,7 @@
-import { HashRouter, Routes, Route, NavLink, useLocation } from 'react-router-dom';
+import { HashRouter, Routes, Route } from 'react-router-dom';
+import { BottomNav } from './components/Nav';
+import WeekPlanPage from './pages/WeekPlanPage';
+import SoundsPage from './pages/SoundsPage';
 import { ToastHost } from './components/ui';
 import Today from './pages/Today';
 import SessionPage from './pages/SessionPage';
@@ -31,36 +34,6 @@ import NoticeHost from './components/NoticeHost';
 import AccountPage from './pages/AccountPage';
 import SeasonPage from './pages/SeasonPage';
 
-const TABS = [
-  { to: '/', label: 'Oggi', icon: '●' },
-  { to: '/calendario', label: 'Calendario', icon: '▦' },
-  { to: '/progressi', label: 'Progressi', icon: '↗' },
-  { to: '/corpo', label: 'Corpo', icon: '◎' },
-  { to: '/altro', label: 'Altro', icon: '≡' },
-];
-
-function BottomNav() {
-  const loc = useLocation();
-  if (loc.pathname.startsWith('/seduta/') || loc.pathname.startsWith('/foto/scatta')) return null;
-  return (
-    <nav className="fixed bottom-0 inset-x-0 z-30 bg-bg/95 backdrop-blur border-t border-line pb-[env(safe-area-inset-bottom)]">
-      <div className="max-w-lg mx-auto grid grid-cols-5">
-        {TABS.map((t) => (
-          <NavLink
-            key={t.to}
-            to={t.to}
-            end={t.to === '/'}
-            className={({ isActive }) => `flex flex-col items-center justify-center h-16 text-[11px] gap-0.5 ${isActive ? 'text-accent' : 'text-muted'}`}
-          >
-            <span className="text-xl leading-none" aria-hidden>{t.icon}</span>
-            {t.label}
-          </NavLink>
-        ))}
-      </div>
-    </nav>
-  );
-}
-
 export default function App() {
   return (
     <HashRouter>
@@ -75,6 +48,8 @@ export default function App() {
           <Route path="/corpo" element={<BodyPage />} />
           <Route path="/altro" element={<MorePage />} />
           <Route path="/account" element={<AccountPage />} />
+          <Route path="/scheda" element={<WeekPlanPage />} />
+          <Route path="/suoni" element={<SoundsPage />} />
           <Route path="/stagione" element={<SeasonPage />} />
           <Route path="/modelli" element={<TemplatesPage />} />
           <Route path="/modelli/:code" element={<TemplateEdit />} />

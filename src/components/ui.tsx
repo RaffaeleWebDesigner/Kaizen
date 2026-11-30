@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode, type ButtonHTMLAttributes } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { hubTitle, SubNav } from './Nav';
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'minima';
 
@@ -13,7 +14,7 @@ export function Button({ variant = 'secondary', big, className = '', ...rest }: 
   };
   return (
     <button
-      className={`rounded-2xl ${big ? 'min-h-[64px] text-lg px-5' : 'min-h-[48px] px-4'} select-none transition disabled:opacity-40 ${styles[variant]} ${className}`}
+      className={`rounded-2xl active:scale-[0.97] ${big ? 'min-h-[64px] text-lg px-5' : 'min-h-[48px] px-4'} select-none transition disabled:opacity-40 ${styles[variant]} ${className}`}
       {...rest}
     />
   );
@@ -25,9 +26,13 @@ export function Card({ children, className = '' }: { children: ReactNode; classN
 
 export function Header({ title, back, right }: { title: string; back?: boolean | string; right?: ReactNode }) {
   const nav = useNavigate();
+  const { pathname } = useLocation();
+  const hubName = hubTitle(pathname);
+  const hub = !!hubName;
+  if (hub) { back = undefined; title = hubName; } // pagina principale di una scheda: titolo fisso e linguette
   return (
-    <header className="sticky top-0 z-20 bg-bg/95 backdrop-blur border-b border-line pt-safe">
-      <div className="flex items-center gap-2 h-14 px-2">
+    <header className="sticky top-0 z-20 bg-bg/90 backdrop-blur-xl border-b border-line pt-safe">
+      <div className={`flex items-center gap-2 px-2 h-14`}>
         {back ? (
           <button aria-label="Indietro" className="w-12 h-12 grid place-items-center text-2xl text-muted active:text-ink" onClick={() => (typeof back === 'string' ? nav(back) : nav(-1))}>
             ‹
@@ -35,9 +40,10 @@ export function Header({ title, back, right }: { title: string; back?: boolean |
         ) : (
           <div className="w-2" />
         )}
-        <h1 className="text-lg font-bold flex-1 truncate">{title}</h1>
+        <h1 className={`font-bold flex-1 truncate ${hub ? 'text-2xl tracking-tight' : 'text-lg'}`}>{title}</h1>
         {right}
       </div>
+      <SubNav />
     </header>
   );
 }
@@ -188,6 +194,60 @@ export function ToastHost() {
   return (
     <div className="fixed left-0 right-0 bottom-24 z-[60] flex justify-center px-4 pointer-events-none">
       <div className="bg-ink text-black font-semibold rounded-2xl px-4 py-3 shadow-lg">{msg}</div>
+    </div>
+  );
+}
+
+/** Numero che sale da 0 al valore (una volta, all'apertura). */
+export function CountUp({ value, ms = 700 }: { value: number; ms?: number }) {
+  const [v, setV] = useState(value);
+  useEffect(() => {
+    if (typeof window === 'undefined' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || value <= 0) { setV(value); return; }
+    let raf = 0;
+    const t0 = performance.now();
+    const step = (t: number) => {
+      const p = Math.min(1, (t - t0) / ms);
+      setV(Math.round(value * (1 - Math.pow(1 - p, 3))));
+      if (p < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [value, ms]);
+  return <>{v}</>;
+}
+
+/** Anello di avanzamento. */
+export function Ring({ value, max, size = 64, stroke = 7, children }: { value: number; max: number; size?: number; stroke?: number; children?: ReactNode }) {
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  const pct = max > 0 ? Math.min(1, value / max) : 0;
+  return (
+    <div className="relative shrink-0" style={{ width: size, height: size }}>
+      <svg width={size} height={size} className="-rotate-90" aria-hidden>
+        <circle cx={size / 2} cy={size / 2} r={r} stroke="#2a2a2a" strokeWidth={stroke} fill="none" />
+        <circle cx={size / 2} cy={size / 2} r={r} stroke="#c6ff00" strokeWidth={stroke} fill="none" strokeLinecap="round"
+          strokeDasharray={c} strokeDashoffset={c * (1 - pct)} style={{ transition: 'stroke-dashoffset 0.8s ease-out' }} />
+      </svg>
+      <div className="absolute inset-0 grid place-items-center">{children}</div>
+    </div>
+  );
+}
+
+/** Coriandoli per i momenti da festeggiare. */
+export function Confetti({ n = 60 }: { n?: number }) {
+  const [pieces] = useState(() => Array.from({ length: n }, (_, i) => ({
+    left: Math.random() * 100,
+    dx: `${(Math.random() - 0.5) * 30}vw`,
+    rot: `${Math.random() * 720 - 360}deg`,
+    dur: `${2.2 + Math.random() * 1.6}s`,
+    delay: `${Math.random() * 0.5}s`,
+    color: ['#c6ff00', '#ffb020', '#f4f4f4', '#5ad1ff', '#c6ff00'][i % 5],
+  })));
+  return (
+    <div aria-hidden>
+      {pieces.map((p, i) => (
+        <span key={i} className="kz-confetti" style={{ left: `${p.left}%`, background: p.color, ['--dx' as any]: p.dx, ['--rot' as any]: p.rot, ['--dur' as any]: p.dur, ['--delay' as any]: p.delay }} />
+      ))}
     </div>
   );
 }

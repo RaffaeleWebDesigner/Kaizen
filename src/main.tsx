@@ -9,17 +9,19 @@ import { syncDerived } from './lib/derived';
 import { ensureGuide } from './lib/hypertrophyPlan';
 import { startSync } from './sync';
 
-registerSW({ immediate: true });
+const PREVIEW = !!import.meta.env.VITE_PREVIEW;
+if (!PREVIEW) registerSW({ immediate: true });
 
 seedIfEmpty()
   .then(() => ensureV2())
   .then(() => ensureV3())
   .then(() => ensureMachines())
   .then(() => ensureGuide())
+  .then(() => (PREVIEW ? import('./preview').then((m) => m.seedPreview()) : undefined))
   .then(() => syncDerived())
   .catch((e) => console.error('Seed fallito', e))
   .finally(() => {
-    startSync();
+    if (!PREVIEW) startSync();
     ReactDOM.createRoot(document.getElementById('root')!).render(
       <React.StrictMode>
         <App />

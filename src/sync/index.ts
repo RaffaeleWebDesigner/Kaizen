@@ -30,6 +30,7 @@ export function useSync(): SyncStatus {
 
 let client: Promise<SupabaseClient> | null = null;
 function sb(): Promise<SupabaseClient> {
+  if (import.meta.env.VITE_PREVIEW) return Promise.reject(new Error('Anteprima: la sincronizzazione è spenta.'));
   client ??= import('@supabase/supabase-js').then(({ createClient }) =>
     createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, flowType: 'pkce', detectSessionInUrl: true, storageKey: 'kaizen-auth' } }),
   );

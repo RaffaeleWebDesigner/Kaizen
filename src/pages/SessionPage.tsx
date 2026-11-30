@@ -6,6 +6,7 @@ import ExerciseGuide from '../components/ExerciseGuide';
 import { setSetting } from '../lib/settings';
 import { syncDerived } from '../lib/derived';
 import RestTimer, { primeAudio, type TimerState } from '../components/RestTimer';
+import { haptic, playSessionDone, playSetDone } from '../lib/sound';
 import { ExercisePicker } from './TemplateEdit';
 import { db, GROUP_LABEL, KIND_LABEL, type ExerciseLog, type Session } from '../db';
 import { useData, type AppData } from '../lib/useData';
@@ -148,7 +149,7 @@ export default function SessionPage() {
             onChange={(p) => updateLog(log.uid, p)}
             onRemove={() => persist({ ...s, exercises: s.exercises.filter((e) => e.uid !== log.uid) })}
             onRest={() => startRest(log)}
-            onSetDone={() => startRest(log)}
+            onSetDone={() => { playSetDone(); haptic(20); startRest(log); }}
             onPain={() => setPainFor(log.uid)}
             onSubstitute={(exId) => substitute(log.uid, exId, false)}
           />
@@ -177,7 +178,7 @@ export default function SessionPage() {
           await db.sessions.put(next);
           await syncDerived();
           setFinish(false);
-          if (wasDone) { toast('Modifiche salvate'); nav(-1); } else nav(`/fatta/${s.id}`, { replace: true });
+          if (wasDone) { toast('Modifiche salvate'); nav(-1); } else { playSessionDone(); haptic([30, 60, 30]); nav(`/fatta/${s.id}`, { replace: true }); }
         }} />
       <Confirm open={discard} onClose={() => setDiscard(false)} danger title="Eliminare la seduta?" confirmLabel="Elimina"
         text="La seduta verrà cancellata e non conterà nel barattolo."
