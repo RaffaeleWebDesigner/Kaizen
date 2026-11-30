@@ -4,7 +4,7 @@ import { db } from '../db';
 import { SyncEngine, type Choice, type FirstSyncPlan } from './engine';
 import { onLocalChange } from './middleware';
 import { SUPABASE_KEY, SUPABASE_URL } from './config';
-import { activeDbName, dbForUser, dbNameForNewUser, isFreshDb, registerDb, switchDb } from './activeDb';
+import { AUTH_KEY, activeDbName, dbForUser, dbNameForNewUser, isFreshDb, registerDb, switchDb } from './activeDb';
 
 export type SyncPhase = 'loading' | 'signedOut' | 'notLinked' | 'ask' | 'syncing' | 'ok' | 'error';
 
@@ -32,7 +32,7 @@ let client: Promise<SupabaseClient> | null = null;
 function sb(): Promise<SupabaseClient> {
   if (import.meta.env.VITE_PREVIEW) return Promise.reject(new Error('Anteprima: la sincronizzazione è spenta.'));
   client ??= import('@supabase/supabase-js').then(({ createClient }) =>
-    createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, flowType: 'pkce', detectSessionInUrl: true, storageKey: 'kaizen-auth' } }),
+    createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, flowType: 'pkce', detectSessionInUrl: true, storageKey: AUTH_KEY } }),
   );
   return client;
 }
@@ -243,7 +243,7 @@ export function startSync() {
   // senza un accesso salvato non carico nemmeno la libreria di Supabase
   const hasSession = (() => {
     try {
-      return !!localStorage.getItem('kaizen-auth') || /[?&]code=/.test(location.search);
+      return !!localStorage.getItem(AUTH_KEY) || /[?&]code=/.test(location.search);
     } catch {
       return false;
     }
