@@ -171,11 +171,13 @@ export default function SeasonPage() {
     <div className="pb-nav">
       <Header title="Stagione" back="/altro" />
       <div className="p-4 space-y-3">
+        {/* iPad in orizzontale: punti e boss affiancati, poi il percorso delle 12 settimane */}
+        <div className="space-y-3 wide:grid wide:grid-cols-2 wide:gap-3 wide:space-y-0">
         <Card className="text-center" >
           <div className="text-xs uppercase tracking-widest text-muted">{s.over ? 'Stagione finita' : `Settimana ${week} di ${SEASON_WEEKS}`} · {fmtDate(s.start)} – {fmtDate(s.end)}</div>
           <div className="text-6xl font-black text-accent tabular leading-none my-2" data-testid="season-points">{s.points}</div>
           <div className="text-sm text-muted">punti stagione</div>
-          <div className="flex gap-1 mt-3">
+          <div className="flex gap-1 mt-3 wide:hidden">
             {Array.from({ length: SEASON_WEEKS }, (_, i) => {
               const boss = s.bosses.find((b) => b.week === i + 1);
               return (
@@ -193,7 +195,10 @@ export default function SeasonPage() {
           </div>
         </Card>
 
-        <BossHero s={s} today={today} />
+        {heroBoss(s) && <div className="wide:hidden"><BossHero s={s} today={today} /></div>}
+        {heroBoss(s) && <div className="hidden wide:block"><BossHero s={s} today={today} big /></div>}
+        </div>
+        <SeasonPath s={s} />
 
         {s.recovery && (
           <Card className="border-minima/60">
@@ -202,6 +207,8 @@ export default function SeasonPage() {
           </Card>
         )}
 
+        <div className="space-y-3 wide:grid wide:grid-cols-2 wide:gap-3 wide:space-y-0 wide:items-start">
+        <div className="space-y-3">
         <h2 className="font-bold pt-1">Boss</h2>
         <p className="text-sm text-muted -mt-2">{BOSS_HOWTO}</p>
         {s.bosses.map((b) => (
@@ -233,6 +240,8 @@ export default function SeasonPage() {
           </Card>
         ))}
 
+        </div>
+        <div className="space-y-3">
         <h2 className="font-bold pt-1">Missioni da calciatore</h2>
         {s.missions.map((m) => (
           <Card key={m.key} className={m.done ? 'border-accent/40' : ''}>
@@ -246,6 +255,10 @@ export default function SeasonPage() {
           </Card>
         ))}
 
+        </div>
+        </div>
+        <div className="space-y-3 wide:grid wide:grid-cols-2 wide:gap-3 wide:space-y-0 wide:items-start">
+        <div className="space-y-3">
         <h2 className="font-bold pt-1">Medaglie di forza</h2>
         <p className="text-sm text-muted -mt-2">Ogni {fmtNum(BLOCK_KG, 2)} kg di massimale stimato in più (un blocco da 15 lb) rispetto all’inizio della stagione: bronzo, argento, oro. Stimato dalle serie normali, mai con un test di massimale.</p>
         {s.medals.map((m) => (
@@ -264,6 +277,8 @@ export default function SeasonPage() {
           </Card>
         ))}
 
+        </div>
+        <div className="space-y-3">
         <h2 className="font-bold pt-1">Mai due volte</h2>
         <Card>
           <div className="grid grid-cols-3 gap-2 text-center">
@@ -284,6 +299,8 @@ export default function SeasonPage() {
           </div>
           <div className="text-xs text-muted mt-3">{TROPHIES.map((t) => `${t.icon} ${t.name} ${t.min ? `da ${t.min}` : ''}`).join(' · ')}</div>
         </Card>
+        </div>
+        </div>
 
         {s.over && <Button big variant="primary" className="w-full" onClick={() => setRestart(true)}>Inizia una nuova stagione</Button>}
         {!s.over && settings.season === null && (
@@ -302,27 +319,59 @@ export default function SeasonPage() {
   );
 }
 
+const heroBoss = (s: SeasonSummary) => s.bosses.find((x) => x.status === 'open') ?? s.bosses.find((x) => x.status === 'future');
+
+/** Solo iPad in orizzontale: le 12 settimane come un percorso, con i boss al loro posto. */
+function SeasonPath({ s }: { s: SeasonSummary }) {
+  return (
+    <Card className="hidden wide:block">
+      <h2 className="font-bold mb-3">Il percorso</h2>
+      <div className="relative">
+        <div className="absolute left-[4%] right-[4%] top-[84px] h-1.5 rounded-full bg-line" />
+        <div className="absolute left-[4%] top-[84px] h-1.5 rounded-full bg-accent" style={{ width: `${Math.max(0, Math.min(1, (s.week - 1) / (SEASON_WEEKS - 1))) * 92}%` }} />
+        <div className="relative grid grid-cols-12">
+          {Array.from({ length: SEASON_WEEKS }, (_, i) => {
+            const w = i + 1;
+            const boss = s.bosses.find((b) => b.week === w);
+            const past = w < s.week, cur = w === s.week;
+            return (
+              <div key={w} className="flex flex-col items-center">
+                <div className="h-[64px] flex items-end">{boss && <BossSvg n={boss.n} state={boss.status} size={60} />}</div>
+                <div className={`mt-2 w-9 h-9 rounded-full grid place-items-center text-sm font-black tabular border-2 ${cur ? 'bg-accent text-black border-accent kz-pulse' : past ? 'bg-accent/80 text-black border-accent/80' : boss ? 'bg-surface border-minima text-minima' : 'bg-surface border-line text-muted'}`}>{w}</div>
+                <div className={`text-[11px] mt-1 text-center leading-tight ${boss ? 'font-semibold' : 'text-muted'}`}>
+                  {boss ? boss.name.replace(/^Il /, '') : cur ? 'adesso' : ''}
+                  {boss?.status === 'beaten' && <span className="block text-accent">battuto</span>}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </Card>
+  );
+}
+
 /** Bacheca: il prossimo avversario in grande, tu contro lui. */
-function BossHero({ s, today }: { s: SeasonSummary; today: string }) {
+function BossHero({ s, today, big }: { s: SeasonSummary; today: string; big?: boolean }) {
   const xp = useXp();
-  const b = s.bosses.find((x) => x.status === 'open') ?? s.bosses.find((x) => x.status === 'future');
+  const b = heroBoss(s);
   if (!b) return null;
   const need = BOSSES.find((x) => x.n === b.n)?.need ?? 2;
   const hits = b.lifts.filter((l) => l.ok).length;
   const hp = Math.max(0, 1 - hits / need);
   const weeks = Math.max(0, Math.ceil(diffDays(b.from, today) / 7));
   return (
-    <div className={`rounded-3xl p-4 border overflow-hidden relative ${b.status === 'open' ? 'border-accent bg-gradient-to-b from-[#2a0f0f] to-surface' : 'border-line bg-gradient-to-b from-[#1b1530] to-surface'}`}>
+    <div className={`rounded-3xl p-4 border overflow-hidden relative ${big ? 'h-full flex flex-col justify-between' : ''} ${b.status === 'open' ? 'border-accent bg-gradient-to-b from-[#2a0f0f] to-surface' : 'border-line bg-gradient-to-b from-[#1b1530] to-surface'}`}>
       <div className="text-center text-[11px] uppercase tracking-[0.25em] font-bold text-minima">{b.status === 'open' ? 'Boss in campo' : `Prossimo boss · tra ${weeks} ${weeks === 1 ? 'settimana' : 'settimane'}`}</div>
       <div className="flex items-end justify-between mt-2">
         <div className="text-center w-24">
-          {xp && <div className="flex justify-center"><LevelBadge level={xp.level} pct={xp.into / xp.need} size={64} /></div>}
+          {xp && <div className="flex justify-center"><LevelBadge level={xp.level} pct={xp.into / xp.need} size={big ? 88 : 64} /></div>}
           <div className="text-xs font-bold mt-1">Tu</div>
           <div className="text-[10px] text-muted truncate">{xp?.title}</div>
         </div>
-        <div className="text-3xl font-black italic text-minima mb-8 kz-pulse rounded-full px-2">VS</div>
-        <div className="text-center w-28">
-          <div className="flex justify-center"><BossSvg n={b.n} state={b.status} size={110} /></div>
+        <div className={`font-black italic text-minima mb-8 kz-pulse rounded-full px-2 ${big ? 'text-5xl' : 'text-3xl'}`}>VS</div>
+        <div className={`text-center ${big ? 'w-52' : 'w-28'}`}>
+          <div className="flex justify-center"><BossSvg n={b.n} state={b.status} size={big ? 190 : 110} /></div>
           <div className="text-xs font-bold">{b.name}</div>
         </div>
       </div>

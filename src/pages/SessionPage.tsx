@@ -111,6 +111,8 @@ export default function SessionPage() {
           </div>
         }
       />
+      {/* iPad in orizzontale: a sinistra gli esercizi, a destra timer grande e guida dell'esercizio in corso */}
+      <div className="wide:grid wide:grid-cols-[minmax(0,1fr)_400px] wide:gap-2 wide:items-start">
       <div className="p-4 space-y-3">
         {shoes && isLive && s.kind === 'MIN' && (
           <Card className="border-accent/50">
@@ -140,8 +142,8 @@ export default function SessionPage() {
         )}
 
         {s.exercises.map((log) => (
+          <div key={log.uid} id={`ex-${log.uid}`} className="scroll-mt-24">
           <ExerciseCard
-            key={log.uid}
             log={log}
             data={data}
             history={history}
@@ -153,6 +155,7 @@ export default function SessionPage() {
             onPain={() => setPainFor(log.uid)}
             onSubstitute={(exId) => substitute(log.uid, exId, false)}
           />
+          </div>
         ))}
 
         <Button big className="w-full" onClick={() => setPicker(true)}>+ Aggiungi esercizio</Button>
@@ -165,6 +168,8 @@ export default function SessionPage() {
           {s.status === 'done' ? 'Salva modifiche' : 'Fine seduta'}
         </Button>
         <Button variant="ghost" className="w-full" onClick={() => setDiscard(true)}>Elimina seduta</Button>
+      </div>
+      <SidePanel s={s} data={data} history={history} timer={timer} setTimer={setTimer} onRest={startRest} elapsedMin={elapsedMin} />
       </div>
 
       <RestTimer timer={timer} onChange={setTimer} />
@@ -193,6 +198,118 @@ function NotesBox({ value, onSave, placeholder }: { value: string; onSave: (v: s
   return <textarea className={`${inputCls} py-2 min-h-[72px]`} value={t} placeholder={placeholder} onChange={(e) => setT(e.target.value)} onBlur={() => t !== value && onSave(t)} />;
 }
 
+function summary(sets: ExerciseLog['sets'], ex: Pick<ExerciseLog, 'type' | 'unit' | 'isBarbell' | 'barWeight' | 'stackStep' | 'perHand' | 'bodyweight'>) {
+  if (!sets.length) return '—';
+  const same = sets.every((x) => x.reps === sets[0].reps && x.load === sets[0].load);
+  if (same) return `${sets.length}×${fmtReps(ex, sets[0].reps)}${fmtLoad(ex, sets[0].load) ? ` · ${fmtLoad(ex, sets[0].load)}` : ''}`;
+  return sets.map((x) => `${fmtReps(ex, x.reps)}${x.load ? `@${fmtNum(x.load, 2)}` : ''}`).join(', ') + ` ${ex.type === 'time' ? '' : ex.unit}`;
+}
+
+/** Solo iPad in orizzontale: timer gigante, esercizio in corso con ultima volta e guida, elenco esercizi. */
+function SidePanel({ s, data, history, timer, setTimer, onRest, elapsedMin }: {
+  s: Session; data: AppData; history: Session[]; timer: TimerState | null; setTimer: (t: TimerState | null) => void;
+  onRest: (log: ExerciseLog) => void; elapsedMin: number | null;
+}) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    if (!timer) return;
+    const i = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(i);
+  }, [timer]);
+  const isDone = (e: ExerciseLog) => e.sets.length > 0 && e.sets.every((x) => x.done);
+  const cur = s.exercises.find((e) => !e.stopped && !isDone(e));
+  const prev = cur ? lastLogOf(history, cur.exerciseId) : null;
+  const left = timer ? Math.max(0, Math.ceil((timer.endAt - now) / 1000)) : 0;
+  const over = !!timer && left === 0;
+  const pct = timer ? Math.min(1, (timer.total - left) / timer.total) : 0;
+  const R = 92, C = 2 * Math.PI * R;
+  const doneCount = s.exercises.filter(isDone).length;
+  const setIdx = cur ? cur.sets.findIndex((x) => !x.done) : -1;
+  const nextSet = cur && setIdx >= 0 ? cur.sets[setIdx] : null;
+  return (
+    <aside className="hidden wide:block sticky top-[calc(env(safe-area-inset-top)+4.5rem)] py-4 pr-4 space-y-3 max-h-[calc(100vh-5rem)] overflow-y-auto no-scrollbar">
+      <div className={`rounded-3xl border p-5 text-center ${over ? 'bg-accent text-black border-accent kz-flash' : 'bg-surface border-line'}`}>
+        <div className={`text-xs uppercase tracking-widest font-bold ${over ? '' : 'text-muted'}`}>
+          {timer ? (over ? 'Recupero finito' : `Recupero · ${timer.label}`) : 'Recupero'}
+        </div>
+        <div className="relative w-[220px] h-[220px] mx-auto my-2">
+          <svg viewBox="0 0 220 220" className="absolute inset-0 -rotate-90">
+            <circle cx="110" cy="110" r={R} fill="none" stroke={over ? '#00000033' : '#2a2a2a'} strokeWidth="14" />
+            {timer && !over && <circle cx="110" cy="110" r={R} fill="none" stroke="#c6ff00" strokeWidth="14" strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C * (1 - pct)} className="transition-all duration-300" />}
+          </svg>
+          <div className="absolute inset-0 grid place-items-center">
+            <div className="text-7xl font-black tabular leading-none">
+              {timer ? (over ? 'Vai!' : `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`) : cur ? `${cur.restSec}"` : '—'}
+            </div>
+          </div>
+        </div>
+        {timer ? (
+          <div className="grid grid-cols-2 gap-2">
+            {!over && <button className="h-14 rounded-2xl bg-surface2 border border-line text-lg font-semibold active:scale-95 transition" onClick={() => setTimer({ ...timer, endAt: timer.endAt + 15000, total: timer.total + 15 })}>+15"</button>}
+            <button className={`h-14 rounded-2xl text-lg font-bold active:scale-95 transition ${over ? 'col-span-2 bg-black text-accent' : 'bg-surface2 border border-line'}`} onClick={() => setTimer(null)}>{over ? 'Ok, prossima serie' : 'Stop'}</button>
+          </div>
+        ) : cur ? (
+          <button className="w-full h-14 rounded-2xl bg-surface2 border border-line text-lg font-semibold active:scale-95 transition" onClick={() => onRest(cur)}>⏱ Avvia recupero</button>
+        ) : null}
+        {!timer && <p className="text-xs text-muted mt-2">Parte da solo quando segni ✓ una serie.</p>}
+      </div>
+
+      {cur ? (
+        <Card>
+          <div className="text-[11px] uppercase tracking-widest text-accent font-bold">Adesso</div>
+          <div className="font-black text-2xl leading-tight">{cur.name}</div>
+          {nextSet && (
+            <div className="mt-2 flex items-baseline gap-2">
+              <span className="text-sm text-muted">Serie {setIdx + 1} di {cur.sets.length}</span>
+              <span className="text-xl font-bold tabular">{fmtReps(cur, nextSet.reps)}{fmtLoad(cur, nextSet.load) ? ` · ${fmtLoad(cur, nextSet.load)}` : ''}</span>
+            </div>
+          )}
+          <div className="grid grid-cols-2 gap-2 text-sm mt-3">
+            <div className="bg-surface2 rounded-xl p-2">
+              <div className="text-[11px] uppercase text-muted">Ultima volta</div>
+              <div className="font-semibold">{prev ? summary(prev.log.sets, prev.log) : 'mai fatto'}</div>
+              {prev && <div className="text-[11px] text-muted">{fmtDate(prev.session.date)}{prev.log.rir !== null ? ` · RIR ${prev.log.rir}` : ''}</div>}
+            </div>
+            <div className="bg-accent/10 border border-accent/30 rounded-xl p-2">
+              <div className="text-[11px] uppercase text-accent">Obiettivo oggi</div>
+              <div className="font-semibold">{cur.target ? summary(Array.from({ length: cur.target.sets }, () => ({ reps: cur.target!.reps, load: cur.target!.load, done: false })), cur) : '—'}</div>
+            </div>
+          </div>
+          {cur.cues.length > 0 && (
+            <ul className="text-sm mt-3 space-y-1">
+              {cur.cues.map((c, i) => <li key={i} className="flex gap-2"><span className="text-accent">›</span>{c}</li>)}
+            </ul>
+          )}
+          <div className="mt-3"><ExerciseGuide key={cur.uid} ex={data.exById.get(cur.exerciseId)} open /></div>
+        </Card>
+      ) : s.exercises.length > 0 ? (
+        <Card className="border-accent/50 text-center">
+          <div className="text-3xl">💪</div>
+          <div className="font-black text-xl">Tutti gli esercizi fatti</div>
+          <p className="text-sm text-muted">Chiudi con Fine seduta.</p>
+        </Card>
+      ) : null}
+
+      <Card>
+        <div className="flex justify-between items-baseline mb-2">
+          <h2 className="font-bold">Esercizi</h2>
+          <span className="text-sm text-muted tabular">{doneCount}/{s.exercises.length}{elapsedMin !== null ? ` · ${elapsedMin}′` : ''}</span>
+        </div>
+        <div className="space-y-1">
+          {s.exercises.map((e) => (
+            <button key={e.uid} className={`w-full flex items-center gap-2 text-left text-sm rounded-xl px-2 min-h-[40px] active:bg-surface2 ${e === cur ? 'bg-accent/10 text-accent font-semibold' : ''}`}
+              onClick={() => document.getElementById(`ex-${e.uid}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+              <span className={`w-5 h-5 rounded-full grid place-items-center text-[11px] shrink-0 ${isDone(e) ? 'bg-accent text-black' : 'border border-line'}`}>{isDone(e) ? '✓' : ''}</span>
+              <span className={`flex-1 truncate ${isDone(e) ? 'text-muted line-through' : ''}`}>{e.name}</span>
+              <span className="text-xs text-muted tabular">{e.sets.filter((x) => x.done).length}/{e.sets.length}</span>
+            </button>
+          ))}
+        </div>
+      </Card>
+    </aside>
+  );
+}
+
 function ExerciseCard({ log, data, history, sessionDate, onChange, onRemove, onRest, onSetDone, onPain, onSubstitute }: {
   log: ExerciseLog; data: AppData; history: Session[]; sessionDate: string;
   onChange: (p: Partial<ExerciseLog>) => void; onRemove: () => void; onRest: () => void; onSetDone: () => void; onPain: () => void;
@@ -215,12 +332,6 @@ function ExerciseCard({ log, data, history, sessionDate, onChange, onRemove, onR
   const t = log.target;
   const setSet = (i: number, patch: Partial<ExerciseLog['sets'][number]>) => onChange({ sets: log.sets.map((x, j) => (j === i ? { ...x, ...patch } : x)) });
 
-  const summary = (sets: ExerciseLog['sets'], ex: Pick<ExerciseLog, 'type' | 'unit' | 'isBarbell' | 'barWeight' | 'stackStep' | 'perHand' | 'bodyweight'>) => {
-    if (!sets.length) return '—';
-    const same = sets.every((x) => x.reps === sets[0].reps && x.load === sets[0].load);
-    if (same) return `${sets.length}×${fmtReps(ex, sets[0].reps)}${fmtLoad(ex, sets[0].load) ? ` · ${fmtLoad(ex, sets[0].load)}` : ''}`;
-    return sets.map((x) => `${fmtReps(ex, x.reps)}${x.load ? `@${fmtNum(x.load, 2)}` : ''}`).join(', ') + ` ${ex.type === 'time' ? '' : ex.unit}`;
-  };
 
   return (
     <Card className={`${log.pain ? 'border-danger/60' : allDone ? 'border-accent/40' : ''} ${log.stopped ? 'opacity-70' : ''}`}>

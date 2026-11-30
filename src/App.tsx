@@ -40,7 +40,8 @@ import SupplementsPage from './pages/SupplementsPage';
 function Shell({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   const side = !navHidden(pathname);
-  const wide = pathname === '/' ? 'wide:max-w-5xl' : 'wide:max-w-3xl';
+  // pagine con layout a più colonne in orizzontale
+  const wide = pathname.startsWith('/seduta/') ? 'wide:max-w-6xl' : ['/', '/scheda', '/stagione', '/progressi'].includes(pathname) ? 'wide:max-w-5xl' : 'wide:max-w-3xl';
   return (
     <div className={side ? 'tab:pl-60' : ''}>
       <div className={`max-w-lg mx-auto min-h-screen tab:max-w-2xl ${wide} tab:px-4`}>{children}</div>

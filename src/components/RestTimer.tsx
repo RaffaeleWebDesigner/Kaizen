@@ -37,13 +37,13 @@ export default function RestTimer({ timer, onChange }: { timer: TimerState | nul
   const ss = String(left % 60).padStart(2, '0');
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-40 pb-[env(safe-area-inset-bottom)]">
+    <div className="fixed inset-x-0 bottom-0 z-40 pb-[env(safe-area-inset-bottom)] wide:hidden">
       <div className={`max-w-lg mx-auto m-2 rounded-3xl border overflow-hidden ${over ? 'bg-accent text-black border-accent kz-flash' : 'bg-surface2 border-line'}`}>
         {!over && <div className="h-1.5 bg-accent transition-all duration-300" style={{ width: `${pct}%` }} />}
         <div className="flex items-center gap-2 p-3">
           <div className="flex-1 min-w-0">
             <div className={`text-xs ${over ? '' : 'text-muted'} truncate`}>{over ? 'Recupero finito: vai con la prossima serie' : `Recupero · ${timer.label}`}</div>
-            <div className="text-3xl font-bold tabular">{mm}:{ss}</div>
+            <div className="text-3xl font-bold tabular tab:text-5xl">{mm}:{ss}</div>
           </div>
           {!over && (
             <button className="h-12 px-3 rounded-xl bg-bg/40 border border-line" onClick={() => onChange({ ...timer, endAt: timer.endAt + 15000, total: timer.total + 15 })}>+15"</button>

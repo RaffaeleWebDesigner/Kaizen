@@ -33,8 +33,9 @@ export default function ProgressPage() {
   return (
     <div className="pb-nav">
       <Header title="Progressi" />
-      <div className="p-4 space-y-3">
-        <div className="grid grid-cols-3 gap-2">
+      {/* iPad in orizzontale: i grafici salgono subito dopo i numeri */}
+      <div className="p-4 space-y-3 wide:flex wide:flex-col wide:gap-3 wide:space-y-0">
+        <div className="grid grid-cols-3 gap-2 wide:-order-2">
           <Card className="p-3 text-center"><div className="text-2xl font-bold text-accent">{totalTarget ? Math.round((Math.min(totalDone, totalTarget) / totalTarget) * 100) : 0}%</div><div className="text-[11px] text-muted">costanza totale</div></Card>
           <Card className="p-3 text-center"><div className="text-2xl font-bold">{streak(weeks)}</div><div className="text-[11px] text-muted">settimane di fila</div></Card>
           <Card className="p-3 text-center"><div className="text-2xl font-bold">{minima}</div><div className="text-[11px] text-muted">sedute minime</div></Card>
@@ -47,6 +48,7 @@ export default function ProgressPage() {
 
         <AgoCard sessions={data.sessions} today={today} start={data.settings.startDate} ago={ago} setAgo={setAgo} />
 
+        <div className="space-y-3 wide:grid wide:grid-cols-2 wide:gap-3 wide:space-y-0 wide:items-start">
         <Card>
           <h2 className="font-bold mb-2">Costanza per settimana</h2>
           <div className="space-y-2">
@@ -74,8 +76,9 @@ export default function ProgressPage() {
             </div>
           ))}
         </Card>
+        </div>
 
-        <Card>
+        <Card className="wide:-order-1">
           <h2 className="font-bold mb-2">Per esercizio</h2>
           {usedIds.length === 0 ? (
             <p className="text-sm text-muted">Ancora nessuna seduta registrata.</p>
@@ -85,8 +88,10 @@ export default function ProgressPage() {
                 {usedIds.map((id) => <option key={id} value={id}>{data.exById.get(id)?.name ?? `#${id}`}</option>)}
               </select>
               {hist.length < 2 && <p className="text-sm text-muted mb-2">Con 2 o più sedute vedrai la linea dell’andamento.</p>}
+              <div className="wide:grid wide:grid-cols-2 wide:gap-6">
+              <div>
               <div className="text-sm text-muted mb-1">{isTime ? 'Serie più lunga (secondi)' : 'Carico massimo (kg, bilanciere compreso)'}</div>
-              <div className="h-44">
+              <div className="h-44 wide:h-80">
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={hist.map((h) => ({ date: fmtDate(h.date), v: isTime ? h.maxReps : Math.round(h.maxKg * 10) / 10 }))} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
                     <CartesianGrid stroke="#2a2a2a" vertical={false} />
@@ -97,8 +102,10 @@ export default function ProgressPage() {
                   </LineChart>
                 </ResponsiveContainer>
               </div>
-              <div className="text-sm text-muted mt-3 mb-1">{isTime ? 'Tempo totale (secondi)' : 'Volume (serie × ripetizioni × kg)'}</div>
-              <div className="h-44">
+              </div>
+              <div>
+              <div className="text-sm text-muted mt-3 mb-1 wide:mt-0">{isTime ? 'Tempo totale (secondi)' : 'Volume (serie × ripetizioni × kg)'}</div>
+              <div className="h-44 wide:h-80">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={hist.map((h) => ({ date: fmtDate(h.date), v: isTime ? h.totalReps : Math.round(h.volumeKg) }))} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
                     <CartesianGrid stroke="#2a2a2a" vertical={false} />
@@ -108,6 +115,8 @@ export default function ProgressPage() {
                     <Bar dataKey="v" fill="#c6ff00" radius={[6, 6, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
+              </div>
+              </div>
               </div>
               {selEx?.isBarbell && !selEx.barWeight && <p className="text-xs text-minima mt-2">Peso del bilanciere non inserito: i carichi contano solo i dischi.</p>}
             </>
