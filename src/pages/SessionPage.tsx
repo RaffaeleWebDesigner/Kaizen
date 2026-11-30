@@ -90,7 +90,6 @@ export default function SessionPage() {
       : s.exercises.map((e) => (e.uid === uid ? { ...e, stopped: true, pain: forPain ? true : e.pain } : e));
     if (untouched) exercises.splice(idx, 0, log);
     else exercises.splice(idx + 1, 0, log);
-    exercises.splice(idx + 1, 0, log);
     persist({ ...s, exercises });
     setPainFor(null);
     toast(`Sostituito con ${ex.name}`);
