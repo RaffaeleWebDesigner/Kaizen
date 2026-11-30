@@ -6,7 +6,7 @@ import { IconChevron } from './icons';
 import { db } from '../db';
 import { todayISO } from '../lib/dates';
 import {
-  addCreatine, addProtein, creatineStreak, EMPTY_SUPP_DAY, latestWeight, proteinPlan, proteinTotal, removeCreatine, removeProtein,
+  addCreatine, addProtein, creatineStreak, EMPTY_SUPP_DAY, latestWeight, proteinPlan, proteinTotal, removeCreatine, removeProtein, scoopProtein, mealsEstimate, powderPlan,
   useNutritionPrefs, useSuppDays, type NutritionPrefs, type SuppDay,
 } from '../lib/supplements';
 
@@ -52,14 +52,16 @@ export function CreatineRow({ date, day, prefs, big }: { date: string; day: Supp
 /** Foglio per aggiungere proteine: misurino, pasti tipici o grammi a mano. */
 export function ProteinSheet({ date, open, onClose, prefs }: { date: string; open: boolean; onClose: () => void; prefs: NutritionPrefs }) {
   const [g, setG] = useState('');
-  const add = async (n: number) => {
-    await addProtein(date, todayISO(), n);
+  const add = async (n: number, shake = false) => {
+    await addProtein(date, todayISO(), n, shake);
     toast(`+${n} g di proteine`);
     setG('');
     onClose();
   };
+  const sp = scoopProtein(prefs);
   const presets = [
-    { g: prefs.scoopG, label: `Shake / misurino`, icon: '🥤' },
+    { g: sp, label: `Shake, 1 misurino (${prefs.scoopPowderG} g di polvere)`, icon: '🥤', shake: true },
+    { g: Math.round(sp / 2), label: 'Mezzo misurino', icon: '🥤', shake: true },
     { g: 30, label: 'Carne o pesce (150 g circa)', icon: '🍗' },
     { g: 20, label: '3 uova', icon: '🥚' },
     { g: 20, label: 'Yogurt greco (200 g)', icon: '🥣' },
@@ -69,7 +71,7 @@ export function ProteinSheet({ date, open, onClose, prefs }: { date: string; ope
     <Sheet open={open} onClose={onClose} title="Aggiungi proteine">
       <div className="grid gap-2 mb-3">
         {presets.map((p) => (
-          <button key={p.label} onClick={() => add(p.g)} className="flex items-center gap-3 px-4 min-h-[52px] rounded-2xl bg-surface2 border border-line active:scale-[0.98] transition text-left">
+          <button key={p.label} onClick={() => add(p.g, 'shake' in p)} className="flex items-center gap-3 px-4 min-h-[52px] rounded-2xl bg-surface2 border border-line active:scale-[0.98] transition text-left">
             <span className="text-xl w-7 text-center" aria-hidden>{p.icon}</span>
             <span className="flex-1">{p.label}</span>
             <b className="tabular" style={{ color: PROTEIN_COLOR }}>+{p.g} g</b>
@@ -81,7 +83,7 @@ export function ProteinSheet({ date, open, onClose, prefs }: { date: string; ope
           className="flex-1 bg-surface2 border border-line rounded-xl px-3 min-h-[48px] text-base outline-none focus:border-accent" />
         <Button variant="primary" disabled={!Number(g)} onClick={() => add(Number(g))}>Aggiungi</Button>
       </div>
-      <p className="text-xs text-muted mt-3">I valori dei pasti sono indicativi. Per lo shake vale il numero sull’etichetta, che puoi cambiare in Proteine e creatina.</p>
+      <p className="text-xs text-muted mt-3">I valori dei pasti sono indicativi. Lo shake si calcola da misurino e percentuale di proteine dell’etichetta, che imposti in Proteine e creatina.</p>
     </Sheet>
   );
 }
@@ -111,6 +113,8 @@ export function SuppTodayCard() {
   const w = latestWeight(measures);
   const plan = w ? proteinPlan(w.kg, prefs.proteinPerKg) : null;
   const total = proteinTotal(day);
+  const powder = plan && w ? powderPlan(plan.target, mealsEstimate(days, today, w.kg, prefs.mealsG), prefs) : null;
+  const shakes = day.protein.filter((p) => p.shake).length;
   const streak = creatineStreak(days, today, prefs.creatineDaily);
   const full = day.creatine.length >= prefs.creatineDaily;
   return (
@@ -137,6 +141,13 @@ export function SuppTodayCard() {
         <Button className="shrink-0 !min-h-[44px] text-sm font-semibold" onClick={() => setSheet(true)}>+ Aggiungi</Button>
       </div>
       {plan && <ProteinBar total={total} min={plan.min} target={plan.target} max={plan.max} />}
+      {powder && powder.scoops > 0 && (
+        <button className="mt-2.5 w-full flex items-center gap-2 text-sm text-left min-h-[40px]" onClick={() => addProtein(today, today, scoopProtein(prefs), true).then(() => toast(`Shake segnato: +${scoopProtein(prefs)} g`))}>
+          <span aria-hidden>🥤</span>
+          <span className="flex-1 text-muted">Shake <b className="text-ink tabular">{shakes}/{powder.shakes}</b> · {powder.powderG} g di polvere al giorno</span>
+          <span className="font-semibold" style={{ color: PROTEIN_COLOR }}>+ Shake</span>
+        </button>
+      )}
       <ProteinSheet date={today} open={sheet} onClose={() => setSheet(false)} prefs={prefs} />
     </Card>
   );
@@ -165,7 +176,7 @@ export function DaySuppEditor({ date }: { date: string }) {
       </div>
       {day.protein.map((p, i) => (
         <div key={i} className="flex items-center text-sm text-muted ml-7">
-          <span className="flex-1">{hhmm(p.at)} · {p.g} g</span>
+          <span className="flex-1">{hhmm(p.at)} · {p.g} g{p.shake ? ' · 🥤 shake' : ''}</span>
           <button className="min-h-[36px] px-2 active:text-danger" onClick={() => removeProtein(date, i)}>Togli</button>
         </div>
       ))}

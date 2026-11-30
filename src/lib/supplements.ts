@@ -10,17 +10,22 @@ import { addDays } from './dates';
  */
 export interface SuppDay {
   creatine: number[]; // un orario (ms) per ogni compressa presa
-  protein: { g: number; at: number }[]; // ogni assunzione di proteine, in grammi
+  protein: { g: number; at: number; shake?: boolean }[]; // ogni assunzione di proteine, in grammi (shake = proteine in polvere)
 }
 
 export interface NutritionPrefs {
   creatineDaily: number; // compresse al giorno
   creatineGramsPerTab: number | null; // grammi di creatina per compressa (dall'etichetta), facoltativo
   proteinPerKg: number; // obiettivo giornaliero in g per kg di peso
-  scoopG: number; // grammi di proteine in un misurino / shake
+  scoopPowderG: number; // grammi di polvere in un misurino
+  powderPct: number; // proteine per 100 g di polvere (dall'etichetta)
+  mealsG: number | null; // proteine dai pasti in un giorno tipico; null = stima automatica
 }
 
-export const DEFAULT_NUTRITION: NutritionPrefs = { creatineDaily: 3, creatineGramsPerTab: null, proteinPerKg: 1.8, scoopG: 25 };
+export const DEFAULT_NUTRITION: NutritionPrefs = { creatineDaily: 3, creatineGramsPerTab: null, proteinPerKg: 1.8, scoopPowderG: 30, powderPct: 75, mealsG: null };
+
+/** Senza dati, stima delle proteine dai pasti di una dieta normale: circa 1,2 g per kg. */
+export const MEALS_GUESS_PER_KG = 1.2;
 
 /** Fascia per ipertrofia di chi si allena con i pesi (e per gli sport di squadra): 1,6-2,2 g/kg al giorno. */
 export const PROTEIN_RANGE = { min: 1.6, max: 2.2 } as const;
@@ -61,10 +66,11 @@ export async function removeCreatine(date: string) {
   await saveDay(date, { ...d, creatine: d.creatine.slice(0, -1) });
 }
 
-export async function addProtein(date: string, today: string, g: number) {
+export async function addProtein(date: string, today: string, g: number, shake = false) {
   if (!(g > 0)) return;
   const d = await getDay(date);
-  await saveDay(date, { ...d, protein: [...d.protein, { g: Math.round(g), at: stamp(date, today) }] });
+  const entry = shake ? { g: Math.round(g), at: stamp(date, today), shake: true } : { g: Math.round(g), at: stamp(date, today) };
+  await saveDay(date, { ...d, protein: [...d.protein, entry] });
 }
 
 export async function removeProtein(date: string, index: number) {
@@ -73,6 +79,50 @@ export async function removeProtein(date: string, index: number) {
 }
 
 export const proteinTotal = (d: SuppDay) => d.protein.reduce((s, p) => s + p.g, 0);
+
+/** Proteine in un misurino di polvere. */
+export const scoopProtein = (p: NutritionPrefs) => Math.round((p.scoopPowderG * p.powderPct) / 100);
+
+export interface PowderPlan {
+  meals: number; // proteine dai pasti usate per il calcolo
+  mealsSource: 'manual' | 'logged' | 'guess';
+  loggedDays: number;
+  gap: number; // proteine da coprire con la polvere
+  powderG: number; // grammi di polvere al giorno
+  scoops: number; // misurini (a mezzi)
+  shakes: number; // quanti shake (max 1 misurino e mezzo a shake)
+  capped: boolean; // il buco è più grande di quanto conviene coprire con la polvere
+}
+
+/** Proteine dai pasti: valore scelto a mano, altrimenti media dei giorni con pasti segnati (almeno 3 negli ultimi 14), altrimenti stima. */
+export function mealsEstimate(days: Map<string, SuppDay>, today: string, weightKg: number, manual: number | null) {
+  if (manual !== null && manual >= 0) return { meals: manual, source: 'manual' as const, loggedDays: 0 };
+  const vals: number[] = [];
+  for (let i = 1; i <= 14; i++) {
+    const d = days.get(addDays(today, -i));
+    const food = d ? d.protein.filter((p) => !p.shake).reduce((s, p) => s + p.g, 0) : 0;
+    if (food > 0) vals.push(food);
+  }
+  if (vals.length >= 3) return { meals: r5(vals.reduce((a, b) => a + b, 0) / vals.length), source: 'logged' as const, loggedDays: vals.length };
+  return { meals: r5(weightKg * MEALS_GUESS_PER_KG), source: 'guess' as const, loggedDays: vals.length };
+}
+
+/** Polvere che serve per arrivare all'obiettivo oltre ai pasti. Al massimo 2 shake: il resto va cercato nel cibo. */
+export function powderPlan(target: number, meals: { meals: number; source: PowderPlan['mealsSource']; loggedDays: number }, prefs: NutritionPrefs): PowderPlan {
+  const perScoop = Math.max(1, (prefs.scoopPowderG * prefs.powderPct) / 100);
+  const maxScoops = 3; // oltre 3 misurini al giorno meglio aggiungere cibo
+  const rawGap = Math.max(0, target - meals.meals);
+  let scoops = Math.round((rawGap / perScoop) * 2) / 2; // a mezzi misurini
+  if (scoops === 0 && rawGap >= perScoop / 4) scoops = 0.5;
+  const capped = scoops > maxScoops;
+  scoops = Math.min(scoops, maxScoops);
+  const gap = scoops > 0 ? rawGap : 0;
+  return {
+    meals: meals.meals, mealsSource: meals.source, loggedDays: meals.loggedDays, gap,
+    powderG: Math.round(scoops * prefs.scoopPowderG), scoops,
+    shakes: scoops === 0 ? 0 : scoops <= 2 ? 1 : 2, capped,
+  };
+}
 
 /** Ultimo peso registrato in Corpo (null se non c'è). */
 export function latestWeight(measures: Measurement[]): { kg: number; date: string } | null {

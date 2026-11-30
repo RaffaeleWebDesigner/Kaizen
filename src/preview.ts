@@ -41,9 +41,9 @@ export async function seedPreview(): Promise<void> {
     const date = addDays(today, -i);
     const at = (h: number) => new Date(`${date}T${String(h).padStart(2, '0')}:15`).getTime();
     const pills = i === 4 ? 2 : 3;
-    await db.settings.put({ key: `supp:${date}`, value: { creatine: [8, 13, 20].slice(0, pills).map(at), protein: [{ g: 25, at: at(10) }, { g: 30, at: at(13) }, { g: 35, at: at(20) }].slice(0, i % 3 === 0 ? 2 : 3) } });
+    await db.settings.put({ key: `supp:${date}`, value: { creatine: [8, 13, 20].slice(0, pills).map(at), protein: [{ g: 22, at: at(10), shake: true }, { g: 30, at: at(13) }, { g: 35, at: at(20) }].slice(0, i % 3 === 0 ? 2 : 3) } });
   }
-  await db.settings.put({ key: `supp:${today}`, value: { creatine: [new Date(`${today}T08:10`).getTime()], protein: [{ g: 25, at: new Date(`${today}T08:15`).getTime() }, { g: 20, at: new Date(`${today}T11:00`).getTime() }] } });
+  await db.settings.put({ key: `supp:${today}`, value: { creatine: [new Date(`${today}T08:10`).getTime()], protein: [{ g: 22, at: new Date(`${today}T08:15`).getTime(), shake: true }, { g: 20, at: new Date(`${today}T11:00`).getTime() }] } });
   // la prima apertura mostra la festa del livello
   try { localStorage.setItem('kz-level-seen', '1'); } catch { /* niente */ }
   await db.settings.put({ key: 'previewSeeded', value: true });

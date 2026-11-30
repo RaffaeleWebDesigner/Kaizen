@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
 import { db } from '../db';
-import { addCreatine, addProtein, creatineRecent, creatineStreak, getDay, latestWeight, proteinPlan, proteinTotal, removeCreatine, removeProtein, type SuppDay } from './supplements';
+import { DEFAULT_NUTRITION, mealsEstimate, powderPlan, addCreatine, addProtein, creatineRecent, creatineStreak, getDay, latestWeight, proteinPlan, proteinTotal, removeCreatine, removeProtein, type SuppDay } from './supplements';
 import { getSettings } from './settings';
 
 const d = (c: number, p: number[] = []): SuppDay => ({ creatine: Array(c).fill(1), protein: p.map((g) => ({ g, at: 1 })) });
@@ -45,5 +45,28 @@ describe('registrazioni', () => {
     // giorno svuotato = riga cancellata
     await removeProtein('2026-11-30', 0); await removeCreatine('2026-11-30'); await removeCreatine('2026-11-30');
     expect(await db.settings.get('supp:2026-11-30')).toBeUndefined();
+  });
+});
+
+describe('proteine in polvere', () => {
+  const prefs = DEFAULT_NUTRITION; // misurino 30 g al 75% = 22,5 g di proteine
+  it('senza pasti segnati usa la stima 1,2 g/kg e copre il resto con la polvere', () => {
+    const m = mealsEstimate(new Map(), '2026-11-30', 59.6, null);
+    expect(m).toEqual({ meals: 70, source: 'guess', loggedDays: 0 });
+    expect(powderPlan(105, m, prefs)).toMatchObject({ gap: 35, scoops: 1.5, powderG: 45, shakes: 1, capped: false });
+  });
+  it('con almeno 3 giorni di pasti usa la media e ignora gli shake', () => {
+    const days = new Map<string, SuppDay>([
+      ['2026-11-29', { creatine: [], protein: [{ g: 90, at: 1 }, { g: 22, at: 2, shake: true }] }],
+      ['2026-11-28', { creatine: [], protein: [{ g: 85, at: 1 }] }],
+      ['2026-11-27', { creatine: [], protein: [{ g: 95, at: 1 }] }],
+    ]);
+    const m = mealsEstimate(days, '2026-11-30', 59.6, null);
+    expect(m).toMatchObject({ meals: 90, source: 'logged', loggedDays: 3 });
+    expect(powderPlan(105, m, prefs)).toMatchObject({ scoops: 0.5, powderG: 15, shakes: 1 });
+  });
+  it('se i pasti bastano niente polvere, se manca troppo si ferma a 3 misurini', () => {
+    expect(powderPlan(105, { meals: 110, source: 'manual', loggedDays: 0 }, prefs)).toMatchObject({ scoops: 0, powderG: 0, shakes: 0 });
+    expect(powderPlan(160, { meals: 40, source: 'manual', loggedDays: 0 }, prefs)).toMatchObject({ scoops: 3, powderG: 90, shakes: 2, capped: true });
   });
 });

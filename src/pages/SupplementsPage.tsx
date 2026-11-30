@@ -6,7 +6,7 @@ import { CreatineRow, PROTEIN_COLOR, ProteinBar, ProteinSheet, DaySuppEditor } f
 import { db } from '../db';
 import { addDays, dayShort, fmtDateFull, todayISO } from '../lib/dates';
 import {
-  creatineRecent, creatineStreak, EMPTY_SUPP_DAY, latestWeight, PROTEIN_RANGE, proteinPlan, proteinTotal, setNutritionPrefs,
+  creatineRecent, creatineStreak, EMPTY_SUPP_DAY, latestWeight, mealsEstimate, powderPlan, PROTEIN_RANGE, proteinPlan, proteinTotal, scoopProtein, setNutritionPrefs,
   useNutritionPrefs, useSuppDays,
 } from '../lib/supplements';
 
@@ -24,6 +24,8 @@ export default function SupplementsPage() {
   const w = latestWeight(measures);
   const plan = w ? proteinPlan(w.kg, prefs.proteinPerKg) : null;
   const total = proteinTotal(day);
+  const powder = plan && w ? powderPlan(plan.target, mealsEstimate(days, today, w.kg, prefs.mealsG), prefs) : null;
+  const shakesToday = day.protein.filter((p) => p.shake).length;
   const streak = creatineStreak(days, today, prefs.creatineDaily);
   const last30 = creatineRecent(days, today, prefs.creatineDaily, 30);
   const last14 = Array.from({ length: 14 }, (_, i) => addDays(today, -13 + i));
@@ -52,7 +54,7 @@ export default function SupplementsPage() {
               <Button variant="primary" className="w-full mt-3" onClick={() => setSheet(true)}>+ Aggiungi proteine</Button>
               <div className="grid grid-cols-2 gap-2 mt-3 text-center">
                 <div className="rounded-2xl bg-surface2 p-2"><div className="text-xl font-black tabular">~{plan.perMeal} g</div><div className="text-[11px] text-muted">a pasto, su 4 pasti</div></div>
-                <div className="rounded-2xl bg-surface2 p-2"><div className="text-xl font-black tabular">1 shake</div><div className="text-[11px] text-muted">= {prefs.scoopG} g, segnalo con un tocco</div></div>
+                <div className="rounded-2xl bg-surface2 p-2"><div className="text-xl font-black tabular">{powder ? `${powder.powderG} g` : '-'}</div><div className="text-[11px] text-muted">di polvere al giorno</div></div>
               </div>
             </>
           ) : (
@@ -63,6 +65,45 @@ export default function SupplementsPage() {
           )}
         </Card>
 
+        {/* Proteine in polvere */}
+        {plan && powder && (
+          <Card>
+            <div className="text-xs uppercase tracking-wide text-muted">Proteine in polvere, oltre ai pasti</div>
+            {powder.scoops > 0 ? (
+              <>
+                <div className="flex items-end gap-2 mt-1">
+                  <div className="text-5xl font-black tabular leading-none" style={{ color: PROTEIN_COLOR }}>{powder.powderG}</div>
+                  <div className="text-lg font-bold mb-0.5">g di polvere</div>
+                </div>
+                <div className="text-sm mt-1"><b>{n1(powder.scoops)} {powder.scoops === 1 ? 'misurino' : 'misurini'}</b> al giorno, in <b>{powder.shakes} {powder.shakes === 1 ? 'shake' : 'shake'}</b>{powder.shakes === 2 ? ' (uno dopo l’allenamento o a colazione, uno a merenda)' : ' (meglio dopo l’allenamento o a colazione)'}</div>
+                <div className="text-sm text-muted mt-1">Oggi: {shakesToday ? `${shakesToday} shake segnati` : 'nessuno shake segnato'}</div>
+              </>
+            ) : (
+              <div className="text-lg font-bold mt-1">Con i pasti ci arrivi già: la polvere non serve.</div>
+            )}
+            <div className="rounded-2xl bg-surface2 p-3 mt-3 text-sm space-y-1 tabular">
+              <div className="flex justify-between"><span className="text-muted">Obiettivo</span><span>{plan.target} g</span></div>
+              <div className="flex justify-between"><span className="text-muted">Dai pasti {powder.mealsSource === 'logged' ? `(media di ${powder.loggedDays} giorni segnati)` : powder.mealsSource === 'guess' ? '(stima, 1,2 g/kg)' : '(scelto da te)'}</span><span>− {powder.meals} g</span></div>
+              <div className="flex justify-between border-t border-line pt-1 font-semibold"><span>Da coprire con la polvere</span><span style={{ color: PROTEIN_COLOR }}>{Math.max(0, plan.target - powder.meals)} g</span></div>
+              <div className="text-xs text-muted">1 misurino = {prefs.scoopPowderG} g di polvere = {scoopProtein(prefs)} g di proteine ({prefs.powderPct}%)</div>
+            </div>
+            {powder.capped && <p className="text-xs text-minima mt-2">Ti mancano più proteine di quante convenga prendere in polvere: oltre 3 misurini al giorno meglio aggiungere cibo (carne, pesce, uova, yogurt greco, legumi).</p>}
+            {powder.mealsSource === 'guess' && <p className="text-xs text-muted mt-2">Non so ancora quante proteine mangi: per ora uso una stima. Segna i pasti per qualche giorno (almeno 3) e il calcolo userà la tua media vera, oppure scrivi il valore qui sotto.</p>}
+            <div className="flex justify-between items-center mt-3">
+              <div className="text-sm text-muted">Polvere in un misurino</div>
+              <Stepper value={prefs.scoopPowderG} step={1} min={5} suffix="g" onChange={(v) => setNutritionPrefs({ scoopPowderG: Math.max(5, Math.round(v)) })} />
+            </div>
+            <div className="flex justify-between items-center mt-3">
+              <div className="text-sm text-muted">Proteine per 100 g<br /><span className="text-xs">dall’etichetta</span></div>
+              <Stepper value={prefs.powderPct} step={1} min={30} suffix="%" onChange={(v) => setNutritionPrefs({ powderPct: Math.max(30, Math.min(95, Math.round(v))) })} />
+            </div>
+            <div className="flex justify-between items-center mt-3">
+              <div className="text-sm text-muted">Proteine dai pasti<br /><span className="text-xs">{prefs.mealsG === null ? 'automatico' : <button className="text-accent" onClick={() => setNutritionPrefs({ mealsG: null })}>torna ad automatico</button>}</span></div>
+              <Stepper value={prefs.mealsG ?? powder.meals} step={5} min={0} suffix="g al giorno" onChange={(v) => setNutritionPrefs({ mealsG: Math.round(v) })} />
+            </div>
+          </Card>
+        )}
+
         <Card>
           <button className="w-full flex justify-between items-center font-semibold min-h-[40px]" onClick={() => setWhy(!why)}>
             Perché {PROTEIN_RANGE.min.toFixed(1).replace('.', ',')}-{PROTEIN_RANGE.max.toFixed(1).replace('.', ',')} g per kg <span className="text-muted">{why ? '−' : '+'}</span>
@@ -71,6 +112,7 @@ export default function SupplementsPage() {
             <div className="text-sm text-muted space-y-2 mt-1">
               <p>Per chi si allena con i pesi e punta alla massa muscolare, gli studi trovano che i benefici crescono fino a circa <b className="text-ink">1,6 g per kg</b> al giorno e poi si appiattiscono; <b className="text-ink">2,2 g per kg</b> è il limite oltre il quale non si vede altro guadagno. È anche la fascia indicata per gli sport di squadra come il calcio.</p>
               <p>Ti metto <b className="text-ink">1,8 g per kg</b>: sopra la soglia utile, con un po’ di margine per i giorni di partita e allenamento, senza esagerare. Contano tutte le proteine del giorno, dal cibo e dagli shake.</p>
+              <p>La polvere serve solo a coprire quello che manca dopo i pasti: è comoda, ma non è meglio del cibo. Per questo il calcolo parte dalle proteine che mangi già e si ferma a 3 misurini al giorno.</p>
               <p>Meglio dividerle in 3-4 pasti, circa 0,4 g per kg ciascuno, uno dei quali dopo l’allenamento. Non serve essere precisi al grammo: stare nella fascia è già ottimo.</p>
               <p className="text-xs">Indicazioni generali per una persona sana, non un consiglio medico.</p>
             </div>
@@ -78,10 +120,6 @@ export default function SupplementsPage() {
           <div className="mt-3">
             <div className="text-sm text-muted mb-1.5">Il tuo obiettivo (g per kg)</div>
             <Chips options={[1.6, 1.8, 2.0, 2.2].map((v) => ({ value: v, label: n1(v) }))} value={prefs.proteinPerKg} onChange={(v) => setNutritionPrefs({ proteinPerKg: v })} />
-          </div>
-          <div className="flex justify-between items-center mt-3">
-            <div className="text-sm text-muted">Proteine nel tuo misurino / shake</div>
-            <Stepper value={prefs.scoopG} step={1} min={1} suffix="g" onChange={(v) => setNutritionPrefs({ scoopG: Math.round(v) })} />
           </div>
         </Card>
 
