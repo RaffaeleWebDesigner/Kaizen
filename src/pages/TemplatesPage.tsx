@@ -26,13 +26,13 @@ export default function TemplatesPage() {
         <Card className={applied ? 'border-accent/40' : ''}>
           <h2 className="font-bold text-lg">{PLAN_NAME}</h2>
           <p className="text-sm text-muted mb-2">
-            Full body 3 volte a settimana, sempre le stesse sedute A, B, C per 12 settimane: così ogni esercizio migliora di seduta in seduta.
-            Ogni muscolo grande lavora 2-3 volte a settimana. La seduta minima resta com’è.
+            Tre sedute fisse per 12 settimane, costruite attorno al calcio (allenamento il mercoledì, partita il venerdì):
+            A lunedì con le gambe pesanti, B martedì solo parte alta, C domenica potenza e atletismo. La seduta minima resta com’è.
           </p>
           {!applied && (
             <ul className="text-sm space-y-1 mb-3">
               {PLAN.map((p) => (
-                <li key={p.code}><span className="font-semibold">{p.code}</span> · {p.rows.map(([k]) => guideEntry(k).name).join(', ')}</li>
+                <li key={p.code}><span className="font-semibold">{p.code}</span> ({p.focus.split(':')[0]}) · {p.rows.map(([k]) => guideEntry(k).name).join(', ')}</li>
               ))}
             </ul>
           )}
@@ -45,11 +45,11 @@ export default function TemplatesPage() {
             <Button variant="primary" className="w-full" onClick={() => setAsk('apply')}>Usa questa scheda</Button>
           )}
         </Card>
-        <Confirm open={ask === 'apply'} title="Usare la scheda ipertrofia?" confirmLabel="Usa la scheda"
+        <Confirm open={ask === 'apply'} title="Usare la nuova scheda?" confirmLabel="Usa la scheda"
           text="I modelli A, B e C diventano quelli della scheda. Le sedute già fatte e i progressi restano tutti. I modelli di adesso vengono salvati e puoi rimetterli quando vuoi."
-          onClose={() => setAsk(null)} onConfirm={async () => { await applyPlan(); toast('Scheda ipertrofia attiva'); }} />
+          onClose={() => setAsk(null)} onConfirm={async () => { await applyPlan(); toast('Nuova scheda attiva'); }} />
         <Confirm open={ask === 'restore'} title="Rimettere la scheda di prima?" confirmLabel="Rimetti"
-          text="I modelli A, B e C tornano com’erano prima della scheda ipertrofia. Le sedute fatte non cambiano."
+          text="I modelli A, B e C tornano com’erano prima della nuova scheda. Le sedute fatte non cambiano."
           onClose={() => setAsk(null)} onConfirm={async () => { if (await restorePlan()) toast('Scheda di prima ripristinata'); }} />
         {templates.map((t) => (
           <Link key={t.id} to={`/modelli/${t.code}`} className="block">

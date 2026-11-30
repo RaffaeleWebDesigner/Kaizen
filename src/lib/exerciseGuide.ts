@@ -528,6 +528,54 @@ export const GUIDE: GuideEntry[] = [
       cues: ['Scendi fino in fondo e tieni 1 secondo', 'Sali sulle punte più in alto possibile'] }),
   },
 
+  // ---------------- CALCIO: POTENZA E PREVENZIONE ----------------
+  {
+    key: 'squat_jump', name: 'Squat jump', muscles: 'Quadricipiti, glutei, polpacci (potenza)',
+    howTo: 'In piedi, piedi alla larghezza delle anche. Scendi veloce a un quarto di squat, braccia indietro, e salta più in alto che puoi spingendo con tutto il piede e lanciando le braccia in alto. Atterra morbido sugli avampiedi con le ginocchia piegate, fermati, risistemati e ripeti.',
+    tips: [
+      'Serve per lo scatto e il salto di testa: conta la velocità, non la fatica. Ogni salto al massimo, poi pausa.',
+      'Si fa all\'inizio della seduta, da riposato, dopo il riscaldamento.',
+      'Atterraggio silenzioso: ginocchia in linea con le punte, mai verso l\'interno.',
+      'Trucco: se il soffitto è basso, salta a gambe tese con le punte (pogo) o fai salti in lungo da fermo.',
+    ],
+    seed: body({ group: 'gambe', restSec: 90, subs: ['Salti laterali (skater)'],
+      cues: ['Mezzo squat veloce e salta al massimo', 'Atterra morbido, fermati, riparti'] }),
+  },
+  {
+    key: 'skater', name: 'Salti laterali (skater)', muscles: 'Glutei, quadricipiti, adduttori (cambi di direzione)',
+    howTo: 'In piedi su una gamba. Spingi di lato e atterra sull\'altra gamba, a 1-1,5 metri, ginocchio piegato e busto leggermente in avanti. Fermati un secondo in equilibrio e salta dall\'altra parte. Ogni atterraggio conta come una ripetizione.',
+    tips: [
+      'È il gesto del cambio di direzione nel calcio: allena la spinta laterale e l\'atterraggio su una gamba.',
+      'Prima la stabilità: atterra fermo per 1 secondo. Quando sei solido, collega i salti senza pausa.',
+      'Trucco: in poco spazio basta un metro, conta di più atterrare bene che saltare lontano.',
+    ],
+    seed: body({ group: 'gambe', restSec: 90, subs: ['Squat jump'],
+      cues: ['Spingi di lato, atterra su una gamba', 'Fermo 1 secondo, ginocchio in linea'] }),
+  },
+  {
+    key: 'nordic', name: 'Nordic curl', muscles: 'Femorali (prevenzione stiramenti)',
+    howTo: 'In ginocchio su un cuscino, talloni bloccati (sotto il cuscinetto della leg extension se regge, o sotto un bilanciere carico con un asciugamano). Corpo dritto dalle ginocchia alla testa, glutei stretti. Scendi in avanti il più lentamente possibile frenando con i femorali, appoggia le mani a terra all\'ultimo, spingiti su con le mani e ripeti.',
+    tips: [
+      'È l\'esercizio con le prove più forti contro lo stiramento dei femorali nei calciatori: è nel programma FIFA 11+.',
+      'Conta la discesa: 3-5 secondi. All\'inizio cadrai presto, è normale. Ogni settimana resisti un po\' più in basso.',
+      'Mai il giorno prima della partita: lascia i femorali indolenziti per 1-2 giorni le prime volte.',
+      'Trucco: le prime settimane fai solo 3-4 ripetizioni per serie. I femorali si adattano in fretta e il dolore del giorno dopo sparisce.',
+    ],
+    seed: body({ group: 'gambe', restSec: 120, subs: ['Leg curl a una gamba', 'Stacco rumeno con manubri'],
+      cues: ['Talloni bloccati, corpo dritto', 'Scendi lentissimo, mani a terra all\'ultimo'] }),
+  },
+  {
+    key: 'copenhagen', name: 'Copenhagen plank', muscles: 'Adduttori (inguine), obliqui',
+    howTo: 'Plank laterale con l\'avambraccio a terra e la gamba di sopra appoggiata sulla panca (all\'inizio con il ginocchio sulla panca, poi con la caviglia). La gamba di sotto resta libera o sfiora il pavimento. Alza il bacino finché il corpo è in linea e tieni, spingendo la gamba di sopra contro la panca.',
+    tips: [
+      'Riduce molto gli infortuni all\'inguine (pubalgia, adduttori), tra i più comuni nel calcio.',
+      'Inizia con il ginocchio sulla panca: è molto più facile. Passa alla caviglia quando tieni 30 secondi per lato.',
+      'Trucco: per renderlo più duro, alza e abbassa il bacino lentamente invece di tenere fermo.',
+    ],
+    seed: kg({ group: 'core', type: 'time', bodyweight: true, increment: 5, restSec: 60, subs: ['Plank laterale'],
+      cues: ['Gamba di sopra sulla panca, bacino in linea', 'Spingi la gamba contro la panca e tieni'] }),
+  },
+
   // ---------------- CORE ----------------
   {
     key: 'plank', name: 'Plank', muscles: 'Addominali, core',

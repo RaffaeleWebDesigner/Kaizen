@@ -4,6 +4,7 @@ import { db } from '../db';
 import { seedIfEmpty } from '../seed';
 import { ensureMachines, ensureV2, ensureV3 } from '../migrations';
 import { GUIDE } from './exerciseGuide';
+import { HEAVY_LEG_SETS, templateLegSets } from './football';
 import { PLAN, applyPlan, ensureGuide, guideExerciseId, restorePlan } from './hypertrophyPlan';
 
 describe('guida esercizi e scheda ipertrofia', () => {
@@ -43,7 +44,11 @@ describe('guida esercizi e scheda ipertrofia', () => {
     await applyPlan();
     const A = (await db.templates.where('code').equals('A').first())!;
     expect(A.rows).toHaveLength(PLAN[0].rows.length);
-    expect(A.rows.find((r) => r.exerciseId === mine)).toBeTruthy(); // usa il French press di Raffa
+    const B = (await db.templates.where('code').equals('B').first())!;
+    expect(B.rows.find((r) => r.exerciseId === mine)).toBeTruthy(); // usa il French press di Raffa
+    // B cade di martedì nelle settimane di partita: niente gambe pesanti
+    const exs = new Map((await db.exercises.toArray()).map((e) => [e.id!, e]));
+    expect(templateLegSets(B.rows, exs)).toBeLessThan(HEAVY_LEG_SETS);
     const MIN = (await db.templates.where('code').equals('MIN').first())!;
     expect(MIN.rows.length).toBe(4);
     expect(await db.sessions.count()).toBe(sessionsBefore);

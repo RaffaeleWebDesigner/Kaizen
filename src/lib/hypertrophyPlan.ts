@@ -5,45 +5,49 @@ import { GUIDE, findExercise, type GuideEntry } from './exerciseGuide';
 /** Riga della scheda: chiave della guida, serie, fascia di ripetizioni, carico di partenza, recupero. */
 type PlanRow = [key: string, sets: number, repMin: number, repMax: number, startLoad: number, restSec: number];
 
-export const PLAN_ID = 'ipertrofia-12';
-export const PLAN_NAME = 'Scheda Ipertrofia · 12 settimane';
+export const PLAN_ID = 'calcio-forza-12';
+export const PLAN_NAME = 'Scheda Forza, muscolo e calcio · 12 settimane';
 
 /**
- * Full body 3 volte a settimana, rotazione A → B → C sempre uguale per 12 settimane.
- * Ogni muscolo grande lavora 2-3 volte a settimana, circa 9-12 serie allenanti a settimana.
+ * Forza, muscolo e calcio. 3 sedute fisse per 12 settimane, pensate attorno a
+ * allenamento di calcio il mercoledì e partita il venerdì:
+ * A (lunedì) gambe pesanti lontano dalla partita, B (martedì) solo parte alta,
+ * C (domenica) potenza e atletismo dopo un giorno di recupero.
  */
 export const PLAN: { code: 'A' | 'B' | 'C'; name: string; focus: string; rows: PlanRow[] }[] = [
   {
-    code: 'A', name: 'Seduta A · petto, dorso, quadricipiti', focus: 'Spinta e tirata orizzontale, gambe sul quadricipite',
+    code: 'A', name: 'Seduta A · forza gambe e spinta', focus: 'Lunedì: salti, gambe pesanti, petto e schiena',
     rows: [
+      ['squat_jump', 3, 4, 6, 0, 90],
+      ['bulgaro', 3, 6, 10, 4, 120],
+      ['rdl', 3, 6, 10, 10, 120],
       ['panca', 3, 6, 10, 30, 150],
       ['rem_incl', 3, 8, 12, 8, 120],
-      ['bulgaro', 3, 8, 12, 4, 120],
-      ['alzate', 3, 12, 20, 3, 60],
-      ['french_cavo', 3, 10, 20, 15, 75],
-      ['curl_incl', 2, 10, 15, 5, 60],
+      ['nordic', 2, 3, 6, 0, 120],
     ],
   },
   {
-    code: 'B', name: 'Seduta B · trazioni, spalle, femorali', focus: 'Tirata e spinta verticale, gambe sul femorale',
+    code: 'B', name: 'Seduta B · parte alta', focus: 'Martedì: niente gambe pesanti, settimana di partita',
     rows: [
       ['trazioni', 3, 4, 10, 0, 150],
       ['shoulder', 3, 8, 12, 6, 120],
-      ['rdl', 3, 8, 12, 10, 120],
-      ['lat', 2, 10, 15, 45, 90],
-      ['legcurl', 2, 10, 15, 15, 75],
-      ['crunch_cavo', 3, 10, 15, 30, 60],
+      ['panca_man', 3, 8, 12, 8, 120],
+      ['pulley', 3, 10, 15, 45, 90],
+      ['alzate', 3, 12, 20, 3, 60],
+      ['french_cavo', 3, 10, 20, 15, 75],
+      ['copenhagen', 2, 15, 30, 0, 60],
     ],
   },
   {
-    code: 'C', name: 'Seduta C · petto alto, dorso, braccia', focus: 'Petto alto, dorso, gambe e braccia',
+    code: 'C', name: 'Seduta C · potenza e atletismo', focus: 'Domenica: salti laterali, glutei, braccia',
     rows: [
-      ['panca_man', 3, 8, 12, 8, 120],
-      ['pulley', 3, 10, 15, 45, 90],
-      ['goblet', 3, 10, 15, 12, 90],
+      ['skater', 3, 4, 6, 0, 90],
+      ['hipthrust', 3, 8, 12, 20, 120],
+      ['step', 2, 8, 12, 4, 90],
       ['dip', 3, 6, 12, 0, 120],
       ['face', 2, 12, 20, 15, 60],
-      ['curl_cavo', 2, 10, 20, 15, 60],
+      ['curl_incl', 2, 10, 15, 5, 60],
+      ['calf', 2, 10, 15, 0, 45],
     ],
   },
 ];
