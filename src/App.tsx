@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { HashRouter, Routes, Route, useLocation } from 'react-router-dom';
+import BossGallery from './pages/BossGallery';
 import { BottomNav, navHidden } from './components/Nav';
 import WeekPlanPage from './pages/WeekPlanPage';
 import SoundsPage from './pages/SoundsPage';
@@ -53,10 +54,11 @@ export default function App() {
   return (
     <HashRouter>
       {import.meta.env.VITE_PREVIEW && (
-        <div className="sticky top-0 z-50 bg-minima text-black text-[11px] font-bold text-center py-1 pt-[max(0.25rem,env(safe-area-inset-top))]">ANTEPRIMA · sedute e numeri finti, i tuoi dati non sono qui</div>
+        <div className="sticky top-0 z-50 bg-minima text-black text-[11px] font-bold text-center py-1 pt-[max(0.25rem,env(safe-area-inset-top))]">ANTEPRIMA · sedute e numeri finti · <a href="#/boss" className="underline">guarda i 5 boss</a></div>
       )}
       <Shell>
         <Routes>
+          {import.meta.env.VITE_PREVIEW && <Route path="/boss" element={<BossGallery />} />}
           <Route path="/" element={<Today />} />
           <Route path="/seduta/:id" element={<SessionPage />} />
           <Route path="/fatta/:id" element={<SessionDone />} />
