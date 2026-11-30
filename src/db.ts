@@ -218,7 +218,7 @@ export interface Success {
   description?: string;
   category: 'palestra' | 'calcio' | 'vita';
   claim?: Claim | null;
-  source: 'manual' | 'pr' | 'challenge' | 'rank' | 'goal';
+  source: 'manual' | 'pr' | 'challenge' | 'rank' | 'goal' | 'season';
   autoKey?: string;
   createdAt: number;
 }

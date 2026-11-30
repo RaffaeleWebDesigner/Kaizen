@@ -63,6 +63,11 @@ export interface AppSettings {
   // costanza
   dayPlans: DayPlan[]; // piano "se... allora" per ogni giorno di palestra
   rewards: Record<string, string>; // ricompense per i traguardi delle sedute ("25" → testo)
+  // stagione (gioco delle 12 settimane)
+  season: { start: string } | null; // null = parte dalla settimana in cui è stata attivata la scheda
+  jumpTests: { date: string; cm: number }[];
+  jumpTestKind: 'alto' | 'lungo' | null;
+  planApplied?: { id: string; at: number }; // scritto da applyPlan
 }
 
 export interface DayPlan {
@@ -106,6 +111,9 @@ export const DEFAULT_SETTINGS: AppSettings = {
   notices: [],
   dayPlans: [],
   rewards: {},
+  season: null,
+  jumpTests: [],
+  jumpTestKind: null,
 };
 
 export async function getSettings(): Promise<AppSettings> {

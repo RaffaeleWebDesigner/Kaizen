@@ -14,6 +14,7 @@ import { photoDue } from '../lib/photos';
 import { unlockStatus } from '../lib/challenges';
 import { Medal, UnlockCard } from './ChallengesPage';
 import { GoalTodayCard } from './GoalsPage';
+import { SeasonTodayCard, useRecovery } from './SeasonPage';
 import RankBadge from '../components/RankBadge';
 import { levelName } from '../lib/rank';
 import { useRanks } from './RankPage';
@@ -33,6 +34,7 @@ export default function Today() {
   const challenges = useLiveQuery(() => db.challenges.toArray(), []);
   const successCount = useLiveQuery(() => db.successes.count(), []);
   const rank = useRanks();
+  const recovery = useRecovery();
 
   useEffect(() => {
     const i = setInterval(() => setNow(new Date()), 30000);
@@ -111,10 +113,17 @@ export default function Today() {
             <div className="text-sm">{late ? 'È tardi? Fai la minima: 10-15 minuti e conta.' : 'Presentati. Il resto si sistema.'}</div>
           </Card>
         )}
+        {!twice && recovery && nothingToday && !open && (
+          <Card className="border-minima/60">
+            <div className="font-black text-minima">🔁 Ritorno lampo</div>
+            <div className="text-sm text-muted">{recovery}</div>
+          </Card>
+        )}
         {twice && (
           <Card className="border-minima/60" >
             <div className="font-black text-lg text-minima">Mai due volte di fila</div>
             <div className="text-sm text-muted">{twice} Oggi conta solo presentarsi: mettiti le scarpe e fai la minima.</div>
+            {recovery && <div className="text-sm mt-1 font-semibold">🔁 {recovery}</div>}
           </Card>
         )}
         {focusMin && (
@@ -219,6 +228,7 @@ export default function Today() {
           <Button big onClick={() => start('FREE')}>Seduta libera</Button>
         </div>
 
+        <SeasonTodayCard />
         <GoalTodayCard />
 
         {match && (

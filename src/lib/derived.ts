@@ -1,3 +1,4 @@
+import { seasonStartOf, seasonSummary, POINTS, MEDAL_NAMES, BLOCK_KG } from './season';
 import { db, SKIP_CATEGORY_LABEL, type Challenge, type ChallengeAttempt, type DayMark, type Exercise, type Session, type SkipCategory, type Success, type Measurement } from '../db';
 import { addDays, fmtDate, todayISO } from './dates';
 import { exerciseLogs, stallInfo } from './stall';
@@ -251,6 +252,32 @@ async function doSync(): Promise<void> {
       if (activeCount >= MAX_ACTIVE_GOALS) break;
       await db.goals.update(q.id!, activateGoal(q, ctx));
       activeCount++;
+    }
+  }
+
+  // stagione: missioni, medaglie, boss e trofeo nel barattolo
+  const start = seasonStartOf(settings);
+  if (start && today >= start) {
+    const marks = await db.dayMarks.toArray();
+    const sum = seasonSummary({ sessions, marks, exercises, settings, today }, start);
+    const recent = (d: string) => d >= addDays(today, -2);
+    for (const m of sum.missions.filter((x) => x.done && x.doneOn)) {
+      const added = await addAuto({ date: m.doneOn!, title: `Missione compiuta: ${m.title}`, description: m.text, category: 'calcio', source: 'season', autoKey: `season:${start}:mission:${m.key}` });
+      if (added && recent(m.doneOn!)) notices.push({ id: `sm-${start}-${m.key}`, kind: 'goal', level: 0, title: `Missione compiuta: ${m.title}`, text: `${m.text} +${POINTS.mission} punti stagione.` });
+    }
+    for (const md of sum.medals) {
+      for (let t = 0; t < md.tier; t++) {
+        const added = await addAuto({ date: md.tierDates[t], title: `Medaglia di ${MEDAL_NAMES[t].toLowerCase()}: ${md.label}`, description: `+${fmtNum((t + 1) * BLOCK_KG, 1)} kg di massimale stimato dall’inizio della stagione.`, category: 'palestra', source: 'season', autoKey: `season:${start}:medal:${md.key}:${t + 1}` });
+        if (added && recent(md.tierDates[t])) notices.push({ id: `sd-${start}-${md.key}-${t + 1}`, kind: 'goal', level: 0, title: `Medaglia di ${MEDAL_NAMES[t].toLowerCase()}`, text: `${md.label}: +${fmtNum((t + 1) * BLOCK_KG, 1)} kg stimati dall’inizio della stagione.` });
+      }
+    }
+    for (const b of sum.bosses.filter((x) => x.status === 'beaten')) {
+      const added = await addAuto({ date: b.beatenOn!, title: `Boss battuto: ${b.name}`, description: `Settimana ${b.week} della stagione. ${b.text}`, category: 'palestra', source: 'season', autoKey: `season:${start}:boss:${b.n}` });
+      if (added && recent(b.beatenOn!)) notices.push({ id: `sb-${start}-${b.n}`, kind: 'goal', level: 0, title: `Boss battuto: ${b.name}`, text: `+${POINTS.boss} punti stagione. Più forte di 4 settimane fa, senza mai arrivare al cedimento.` });
+    }
+    if (sum.over) {
+      const added = await addAuto({ date: sum.end, title: `${sum.trophy.name}: stagione chiusa`, description: `${sum.points} punti in 12 settimane.`, category: 'palestra', source: 'season', autoKey: `season:${start}:trophy` });
+      if (added) notices.push({ id: `st-${start}`, kind: 'goal', level: 0, title: sum.trophy.name, text: `Stagione chiusa con ${sum.points} punti. Puoi iniziarne un’altra dalla pagina Stagione.` });
     }
   }
 

@@ -29,6 +29,7 @@ import GoalsPage from './pages/GoalsPage';
 import RankPage from './pages/RankPage';
 import NoticeHost from './components/NoticeHost';
 import AccountPage from './pages/AccountPage';
+import SeasonPage from './pages/SeasonPage';
 
 const TABS = [
   { to: '/', label: 'Oggi', icon: '●' },
@@ -74,6 +75,7 @@ export default function App() {
           <Route path="/corpo" element={<BodyPage />} />
           <Route path="/altro" element={<MorePage />} />
           <Route path="/account" element={<AccountPage />} />
+          <Route path="/stagione" element={<SeasonPage />} />
           <Route path="/modelli" element={<TemplatesPage />} />
           <Route path="/modelli/:code" element={<TemplateEdit />} />
           <Route path="/esercizi/:id" element={<ExerciseEdit />} />
