@@ -303,7 +303,7 @@ export const GUIDE: GuideEntry[] = [
     tips: [
       'Pesi molto leggeri: il deltoide posteriore è piccolo.',
       'Non stringere le scapole a fondo, altrimenti lavora il trapezio e non la spalla.',
-      'Trucco: pollici leggermente verso il basso.',
+      'Trucco: pensa di allontanare i manubri verso le pareti, non di tirarli verso l\'alto.',
     ],
     seed: kg({ group: 'tirata', perHand: true, increment: 0.5, restSec: 60, subs: ['Face pull al cavo alto'],
       cues: ['Petto sulla panca, gomiti morbidi', 'Apri fino all\'altezza delle spalle'] }),
@@ -357,7 +357,7 @@ export const GUIDE: GuideEntry[] = [
     muscles: 'Tricipiti, soprattutto il capo lungo (quello più grande)',
     howTo: 'Aggancia la corda (o la barra EZ/dritta) al cavo basso. Prendila, girati di spalle alla macchina e fai un passo avanti, un piede davanti all\'altro per avere stabilità. Porta le mani dietro la testa con i gomiti piegati che puntano in alto, busto leggermente inclinato in avanti. Da qui distendi le braccia sopra la testa e in avanti, muovendo solo l\'avambraccio, poi torna indietro lento finché senti il tricipite allungarsi bene dietro la testa.',
     tips: [
-      'Perché funziona: con le braccia sopra la testa il capo lungo del tricipite lavora in allungamento. Gli studi recenti mostrano che così cresce di più rispetto al pushdown.',
+      'Perché funziona: con le braccia sopra la testa il capo lungo del tricipite (il più grande) lavora in allungamento. Uno studio del 2023 (Maeo e colleghi) ha trovato circa una volta e mezza la crescita rispetto al pushdown.',
       'Gomiti fermi e stretti: puntano in avanti-alto e non si aprono a ventaglio. Se si aprono, il peso è troppo.',
       'Il braccio sopra il gomito non si muove: si piega e si distende solo il gomito.',
       'Discesa in 2-3 secondi e una mini pausa nel punto di massimo allungamento. Lì sta il lavoro.',
@@ -571,10 +571,10 @@ export const GUIDE: GuideEntry[] = [
   },
   {
     key: 'pallof', name: 'Pallof press al cavo', muscles: 'Core anti-rotazione, obliqui',
-    howTo: 'Di fianco al cavo regolato all\'altezza del petto, maniglia con due mani al centro del petto. Fai un passo lontano dalla macchina. Spingi le braccia in avanti e resisti alla rotazione, tieni 2 secondi, torna.',
+    howTo: 'In ginocchio di fianco al cavo alto, così la maniglia arriva circa all\'altezza del petto. Maniglia con due mani al centro del petto, spostati un po\' lontano dalla macchina. Spingi le braccia in avanti e resisti alla rotazione, tieni 2 secondi, torna.',
     tips: ['Il busto non ruota mai verso la macchina.', 'Trucco: ottimo per il calcio, rinforza i cambi di direzione.'],
     seed: stack({ group: 'core', restSec: 45, subs: ['Plank laterale'],
-      cues: ['Di fianco al cavo, braccia avanti', 'Resisti alla rotazione, 2 secondi'] }),
+      cues: ['In ginocchio di fianco al cavo alto, braccia avanti', 'Resisti alla rotazione, 2 secondi'] }),
   },
   {
     key: 'deadbug', name: 'Dead bug', muscles: 'Addominali profondi',
