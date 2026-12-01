@@ -31,7 +31,7 @@ export function fmtLoad(ex: LoadInfo, load: number): string {
   if (ex.bodyweight && load === 0) return 'corpo libero';
   let s = `${fmtNum(load, 2)} ${ex.unit}`;
   if (ex.stackStep) s += ` (${fmtNum(load / ex.stackStep, 1)} blocchi)`;
-  if (ex.perHand) s += ' per mano';
+  if (ex.perHand) s += ex.stackStep ? ' per lato' : ' per mano'; // macchina a una gamba/un braccio
   if (ex.bodyweight) s = `+${s}`;
   return s;
 }

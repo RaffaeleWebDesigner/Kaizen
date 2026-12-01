@@ -7,6 +7,7 @@ import { seedIfEmpty } from './seed';
 import { ensureMachines, ensureV2, ensureV3 } from './migrations';
 import { syncDerived } from './lib/derived';
 import { ensureGuide } from './lib/hypertrophyPlan';
+import { ensureExerciseReview } from './lib/exerciseReview';
 import { startSync } from './sync';
 
 const PREVIEW = !!import.meta.env.VITE_PREVIEW;
@@ -17,6 +18,7 @@ seedIfEmpty()
   .then(() => ensureV3())
   .then(() => ensureMachines())
   .then(() => ensureGuide())
+  .then(() => ensureExerciseReview())
   .then(() => (PREVIEW ? import('./preview').then((m) => m.seedPreview()) : undefined))
   .then(() => syncDerived())
   .catch((e) => console.error('Seed fallito', e))

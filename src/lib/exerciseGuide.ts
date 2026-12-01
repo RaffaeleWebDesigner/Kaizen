@@ -32,7 +32,7 @@ export const GUIDE: GuideEntry[] = [
     key: 'panca', name: 'Panca piana con bilanciere', muscles: 'Petto, tricipiti, deltoide anteriore',
     howTo: 'Sdraiati con gli occhi sotto il bilanciere. Stringi le scapole indietro e in basso, piedi ben piantati, un piccolo arco naturale della schiena. Presa poco più larga delle spalle. Stacca il bilanciere, portalo sopra le spalle, scendi controllato fino a sfiorare il petto all\'altezza dei capezzoli, poi spingi in su e leggermente verso la testa.',
     tips: [
-      'Polsi: il bilanciere sta sulla base del palmo, non sulle dita. Polso dritto sopra il gomito, così il dolore ai polsi sparisce.',
+      'Polsi: il bilanciere sta sulla base del palmo, non sulle dita. Polso dritto sopra il gomito: è la posizione che protegge di più i polsi.',
       'Gomiti a circa 45-60° dal busto, mai aperti a 90°: proteggi le spalle.',
       'Scendi in 2 secondi, una pausa leggerissima sul petto, poi spingi deciso. Niente rimbalzo.',
       'Senza rack e senza chi ti assiste: lascia sempre 2 ripetizioni nel serbatoio. L\'ultima serie non si porta mai al cedimento.',
@@ -165,7 +165,7 @@ export const GUIDE: GuideEntry[] = [
   },
   {
     key: 'rematore', name: 'Rematore con manubrio', muscles: 'Dorsali, romboidi, deltoide posteriore, bicipiti',
-    howTo: 'Mano e ginocchio dello stesso lato sulla panca, schiena piatta parallela al pavimento. Il manubrio pende sotto la spalla. Tira portando il gomito verso il fianco (non verso il soffitto), stringi un attimo e scendi lento lasciando allungare la spalla.',
+    howTo: 'Mano e ginocchio dello stesso lato sulla panca, schiena piatta parallela al pavimento. Il manubrio pende sotto la spalla. Tira portando il gomito verso il fianco (non verso il soffitto), stringi un attimo e scendi lento lasciando allungare la spalla. Le ripetizioni indicate sono per braccio.',
     tips: [
       'Il busto non ruota: se ruota, il peso è troppo.',
       'Traiettoria ad arco: il manubrio va verso l\'anca, come se mettessi qualcosa in tasca.',
@@ -176,7 +176,7 @@ export const GUIDE: GuideEntry[] = [
     key: 'rem_incl', name: 'Rematore su panca inclinata con manubri', muscles: 'Dorsali, romboidi, trapezio medio, deltoide posteriore',
     howTo: 'Panca a 30-45°, sdraiati a pancia in giù con il petto sullo schienale e i piedi a terra. Un manubrio per mano a braccia distese. Tira i gomiti indietro verso i fianchi stringendo le scapole, poi scendi lento.',
     tips: [
-      'È il miglior rematore per l\'ipertrofia: il petto appoggiato elimina lo slancio e protegge la zona lombare.',
+      'Uno dei rematori migliori per l\'ipertrofia: il petto appoggiato elimina lo slancio e protegge la zona lombare.',
       'Il petto non si stacca mai dalla panca.',
       'Gomiti vicini al corpo = dorsali. Gomiti larghi = parte alta della schiena.',
       'Trucco: in alto tieni 1 secondo con le scapole strette.',
@@ -217,11 +217,11 @@ export const GUIDE: GuideEntry[] = [
   },
   {
     key: 'face', name: 'Face pull al cavo alto', muscles: 'Deltoide posteriore, cuffia dei rotatori, trapezio medio',
-    howTo: 'Cavo all\'altezza della fronte, corda con presa a pollici verso di te. Fai un passo indietro, tira la corda verso la fronte aprendo i gomiti in alto e ruotando le mani indietro, come per mostrare i bicipiti. Torna lento.',
+    howTo: 'La carrucola del cavo alto è in alto: siediti sulla panca o mettiti in ginocchio davanti alla macchina, così la corda arriva all\'altezza della fronte. Presa con i pollici verso di te, braccia tese, tira la corda verso la fronte aprendo i gomiti in alto e ruotando le mani indietro, come per mostrare i bicipiti. Torna lento.',
     tips: [
       'Carico leggero e ripetizioni alte: è salute delle spalle, oltre che estetica.',
       'Fai una pausa di 1 secondo a fine movimento.',
-      'Trucco: se il cavo alto parte troppo in alto, inginocchiati: la traiettoria torna giusta.',
+      'Trucco: a fine movimento le mani stanno ai lati delle orecchie, più indietro dei gomiti.',
     ],
   },
   {
@@ -288,7 +288,7 @@ export const GUIDE: GuideEntry[] = [
   },
   {
     key: 'alzate_cavo', name: 'Alzate laterali al cavo basso', muscles: 'Deltoide laterale',
-    howTo: 'In piedi di fianco al cavo basso, la maniglia nella mano lontana dalla macchina, il cavo passa davanti al corpo. Alza il braccio di lato fino all\'altezza della spalla e scendi lento. Un braccio alla volta.',
+    howTo: 'In piedi di fianco al cavo basso, la maniglia nella mano lontana dalla macchina, il cavo passa davanti al corpo. Alza il braccio di lato fino all\'altezza della spalla e scendi lento. Un braccio alla volta: le ripetizioni indicate sono per braccio.',
     tips: [
       'Il cavo tiene tensione anche in basso, dove il manubrio non lavora.',
       'Con blocchi da 15 lb anche 1 blocco può essere tanto: allontanati o avvicinati alla macchina per regolare la difficoltà.',
@@ -414,7 +414,7 @@ export const GUIDE: GuideEntry[] = [
   },
   {
     key: 'bulgaro', name: 'Split squat bulgaro con manubri', muscles: 'Quadricipiti, glutei',
-    howTo: 'Di spalle alla panca, appoggia il collo del piede posteriore sulla panca. Il piede anteriore è circa un passo grande avanti. Un manubrio per mano. Scendi in verticale finché il ginocchio posteriore quasi tocca terra, poi spingi con la gamba davanti.',
+    howTo: 'Di spalle alla panca, appoggia il collo del piede posteriore sulla panca. Il piede anteriore è circa un passo grande avanti. Un manubrio per mano. Scendi in verticale finché il ginocchio posteriore quasi tocca terra, poi spingi con la gamba davanti. Le ripetizioni indicate sono per gamba.',
     tips: [
       'È il re delle gambe in casa senza rack: lavora come uno squat pesante con metà del carico.',
       'Piede avanti lontano = più glutei. Piede avanti vicino = più quadricipiti.',
@@ -426,7 +426,7 @@ export const GUIDE: GuideEntry[] = [
   },
   {
     key: 'split', name: 'Split squat con manubri', muscles: 'Quadricipiti, glutei',
-    howTo: 'In piedi in posizione di affondo, un piede avanti e uno indietro, entrambi a terra. Un manubrio per mano. Scendi in verticale fino a portare il ginocchio posteriore vicino al pavimento, poi risali.',
+    howTo: 'In piedi in posizione di affondo, un piede avanti e uno indietro, entrambi a terra. Un manubrio per mano. Scendi in verticale fino a portare il ginocchio posteriore vicino al pavimento, poi risali. Le ripetizioni indicate sono per gamba.',
     tips: [
       'Busto dritto, il movimento è su e giù, non avanti e indietro.',
       'Ginocchio davanti in linea con il piede.',
@@ -435,7 +435,7 @@ export const GUIDE: GuideEntry[] = [
   },
   {
     key: 'affondi', name: 'Affondi indietro con manubri', muscles: 'Quadricipiti, glutei',
-    howTo: 'In piedi con un manubrio per mano. Fai un passo indietro e scendi finché il ginocchio posteriore sfiora il pavimento, poi spingi con il piede davanti per tornare in piedi.',
+    howTo: 'In piedi con un manubrio per mano. Fai un passo indietro e scendi finché il ginocchio posteriore sfiora il pavimento, poi spingi con il piede davanti per tornare in piedi. Alterna le gambe: le ripetizioni indicate sono per gamba.',
     tips: [
       'Più gentile per le ginocchia degli affondi in avanti.',
       'Il peso resta sul tallone della gamba davanti.',
@@ -446,7 +446,7 @@ export const GUIDE: GuideEntry[] = [
   },
   {
     key: 'step', name: 'Step-up sulla panca', muscles: 'Quadricipiti, glutei',
-    howTo: 'Davanti alla panca piana, un manubrio per mano. Appoggia un piede intero sulla panca e sali spingendo solo con quella gamba, senza darti la spinta con il piede a terra. Scendi lento.',
+    howTo: 'Davanti alla panca piana, un manubrio per mano. Appoggia un piede intero sulla panca e sali spingendo solo con quella gamba, senza darti la spinta con il piede a terra. Scendi lento. Le ripetizioni indicate sono per gamba.',
     tips: [
       'Controlla che la panca sia stabile prima di salire.',
       'La gamba a terra è solo un appoggio, non spinge.',
@@ -466,7 +466,7 @@ export const GUIDE: GuideEntry[] = [
   },
   {
     key: 'legcurl', name: 'Leg curl a una gamba', muscles: 'Femorali',
-    howTo: 'Con l\'adattamento della leg extension per il leg curl, lavora una gamba alla volta. Bacino fermo, piega la gamba portando il tallone verso il gluteo, poi torna giù in 2-3 secondi.',
+    howTo: 'Con l\'adattamento della leg extension per il leg curl, lavora una gamba alla volta. Bacino fermo, piega la gamba portando il tallone verso il gluteo, poi torna giù in 2-3 secondi. Le ripetizioni indicate sono per gamba.',
     tips: [
       'Il bacino non si alza e la schiena non si inarca.',
       'Punte verso di te: i femorali lavorano meglio.',
@@ -500,7 +500,7 @@ export const GUIDE: GuideEntry[] = [
     tips: [
       'In alto le tibie sono verticali: se non lo sono, sposta i piedi.',
       'Mento verso il petto, sguardo in avanti: la schiena non si inarca.',
-      'Trucco: si carica facilmente anche senza rack, facendo rotolare il bilanciere sulle gambe.',
+      'Senza rack e con dischi piccoli il bilanciere sta basso e non rotola sopra le cosce: da seduto prendilo con le mani, appoggialo sulle cosce e fallo scivolare sul bacino. Quando diventa troppo pesante da sollevare così, usa un manubrio pesante sul bacino.',
     ],
     seed: kg({ group: 'gambe', isBarbell: true, barId: 'stacchi', restSec: 90, subs: ['Stacco rumeno con manubri'],
       cues: ['Schiena alta sulla panca, tibie verticali in alto', 'Stringi i glutei, mento giù'] }),
@@ -518,7 +518,7 @@ export const GUIDE: GuideEntry[] = [
   },
   {
     key: 'calf', name: 'Calf raise in piedi a una gamba', muscles: 'Polpacci',
-    howTo: 'In piedi su un disco o un gradino con l\'avampiede, un manubrio nella mano dello stesso lato, l\'altra mano appoggiata al muro. Scendi con il tallone fino in fondo, tieni 1 secondo, poi sali sulle punte il più in alto possibile.',
+    howTo: 'In piedi su un disco o un gradino con l\'avampiede, un manubrio nella mano dello stesso lato, l\'altra mano appoggiata al muro. Scendi con il tallone fino in fondo, tieni 1 secondo, poi sali sulle punte il più in alto possibile. Le ripetizioni indicate sono per gamba.',
     tips: [
       'La pausa in basso è fondamentale: toglie il rimbalzo del tendine.',
       'Ripetizioni lente, 10-20.',
@@ -543,7 +543,7 @@ export const GUIDE: GuideEntry[] = [
   },
   {
     key: 'skater', name: 'Salti laterali (skater)', muscles: 'Glutei, quadricipiti, adduttori (cambi di direzione)',
-    howTo: 'In piedi su una gamba. Spingi di lato e atterra sull\'altra gamba, a 1-1,5 metri, ginocchio piegato e busto leggermente in avanti. Fermati un secondo in equilibrio e salta dall\'altra parte. Ogni atterraggio conta come una ripetizione.',
+    howTo: 'In piedi su una gamba. Spingi di lato e atterra sull\'altra gamba, a 1-1,5 metri, ginocchio piegato e busto leggermente in avanti. Fermati un secondo in equilibrio e salta dall\'altra parte. Una ripetizione = un salto a destra e uno a sinistra.',
     tips: [
       'È il gesto del cambio di direzione nel calcio: allena la spinta laterale e l\'atterraggio su una gamba.',
       'Prima la stabilità: atterra fermo per 1 secondo. Quando sei solido, collega i salti senza pausa.',
@@ -566,7 +566,7 @@ export const GUIDE: GuideEntry[] = [
   },
   {
     key: 'copenhagen', name: 'Copenhagen plank', muscles: 'Adduttori (inguine), obliqui',
-    howTo: 'Plank laterale con l\'avambraccio a terra e la gamba di sopra appoggiata sulla panca (all\'inizio con il ginocchio sulla panca, poi con la caviglia). La gamba di sotto resta libera o sfiora il pavimento. Alza il bacino finché il corpo è in linea e tieni, spingendo la gamba di sopra contro la panca.',
+    howTo: 'Plank laterale con l\'avambraccio a terra e la gamba di sopra appoggiata sulla panca (all\'inizio con il ginocchio sulla panca, poi con la caviglia). La gamba di sotto resta libera o sfiora il pavimento. Alza il bacino finché il corpo è in linea e tieni, spingendo la gamba di sopra contro la panca. Il tempo indicato è per lato: fai un lato, poi l\'altro.',
     tips: [
       'Riduce molto gli infortuni all\'inguine (pubalgia, adduttori), tra i più comuni nel calcio.',
       'Inizia con il ginocchio sulla panca: è molto più facile. Passa alla caviglia quando tieni 30 secondi per lato.',
@@ -619,7 +619,7 @@ export const GUIDE: GuideEntry[] = [
   },
   {
     key: 'pallof', name: 'Pallof press al cavo', muscles: 'Core anti-rotazione, obliqui',
-    howTo: 'In ginocchio di fianco al cavo alto, così la maniglia arriva circa all\'altezza del petto. Maniglia con due mani al centro del petto, spostati un po\' lontano dalla macchina. Spingi le braccia in avanti e resisti alla rotazione, tieni 2 secondi, torna.',
+    howTo: 'In ginocchio di fianco alla multifunzione, il cavo deve tirarti di lato. Maniglia con due mani al centro del petto, spostati un po\' lontano dalla macchina finché senti la tensione. Spingi le braccia in avanti e resisti alla rotazione, tieni 2 secondi, torna. Fai tutte le ripetizioni su un lato, poi girati.',
     tips: ['Il busto non ruota mai verso la macchina.', 'Trucco: ottimo per il calcio, rinforza i cambi di direzione.'],
     seed: stack({ group: 'core', restSec: 45, subs: ['Plank laterale'],
       cues: ['In ginocchio di fianco al cavo alto, braccia avanti', 'Resisti alla rotazione, 2 secondi'] }),

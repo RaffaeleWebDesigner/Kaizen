@@ -51,7 +51,7 @@ export default function TemplateEdit() {
               <div className="flex items-start justify-between gap-2 mb-3">
                 <div>
                   <div className="font-semibold">{ex.name}</div>
-                  <div className="text-xs text-muted">{GROUP_LABEL[ex.group]} · {time ? 'a tempo' : ex.unit}{ex.isBarbell ? ' · bilanciere' : ''}{ex.perHand ? ' · per mano' : ''}</div>
+                  <div className="text-xs text-muted">{GROUP_LABEL[ex.group]} · {time ? 'a tempo' : ex.unit}{ex.isBarbell ? ' · bilanciere' : ''}{ex.perHand ? (ex.stackStep ? ' · per lato' : ' · per mano') : ''}</div>
                 </div>
                 <Link to={`/esercizi/${ex.id}`} className="text-accent text-sm min-h-[44px] px-1">Esercizio ›</Link>
               </div>

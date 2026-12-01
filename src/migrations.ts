@@ -193,7 +193,7 @@ export const MACHINE_EXERCISES: MachineSeed[] = [
     cues: ['Gomiti fermi ai fianchi', 'Sali e scendi lento, niente slancio'] },
   { ...mBase, name: 'Pushdown al cavo alto', group: 'spinta', restSec: 60, subs: ['Dip alle parallele'],
     cues: ['Gomiti incollati ai fianchi', 'Estendi del tutto, risali piano'] },
-  { ...mBase, name: 'Face pull al cavo alto', group: 'tirata', restSec: 60, subs: ['Rematore con manubrio'],
+  { ...mBase, name: 'Face pull al cavo alto', group: 'tirata', restSec: 60, subs: [],
     cues: ['Tira verso la fronte aprendo i gomiti', 'Carico leggero, spalle basse'] },
   { ...mBase, name: 'Chest press', group: 'spinta', restSec: 90, subs: ['Panca piana con bilanciere', 'Piegamenti'],
     cues: ['Scapole strette contro lo schienale', 'Spingi senza bloccare i gomiti'] },

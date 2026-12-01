@@ -10,7 +10,7 @@ const base = { bodyweight: false, isBarbell: false, barWeight: null, perHand: fa
 
 const EXERCISES: ExSeed[] = [
   { ...base, key: 'goblet', name: 'Goblet squat', group: 'gambe', increment: 1, restSec: 90,
-    cues: ['Petto alto, manubrio attaccato allo sterno', 'Scendi controllato, talloni sempre a terra'], subs: ['split', 'rdl'] },
+    cues: ['Petto alto, manubrio attaccato allo sterno', 'Scendi controllato, talloni sempre a terra'], subs: ['split'] },
   { ...base, key: 'panca', name: 'Panca piana con bilanciere', group: 'spinta', isBarbell: true, increment: 2.5, restSec: 120,
     cues: ['Scapole strette e piedi ben piantati', 'Polsi dritti sopra i gomiti, bilanciere sul palmo basso'], subs: ['panca_man', 'push', 'dip'] },
   { ...base, key: 'lat', name: 'Lat machine', group: 'tirata', unit: 'lb', stackStep: 15, increment: 15, restSec: 90,
@@ -26,11 +26,11 @@ const EXERCISES: ExSeed[] = [
   { ...base, key: 'lento', name: 'Lento avanti con manubri in piedi', group: 'spinta', perHand: true, increment: 1, restSec: 90,
     cues: ['Glutei e addome stretti, niente schiena arcuata', 'Manubri sopra la testa in linea con le orecchie'], subs: ['shoulder'] },
   { ...base, key: 'curl', name: 'Curl con bilanciere EZ', group: 'tirata', isBarbell: true, increment: 2.5, restSec: 75,
-    cues: ['Gomiti fermi lungo i fianchi', 'Scendi lento fino a braccia distese'], subs: ['rematore'] },
+    cues: ['Gomiti fermi lungo i fianchi', 'Scendi lento fino a braccia distese'], subs: [] },
   { ...base, key: 'knee', name: 'Knee raise alla sbarra', group: 'core', bodyweight: true, increment: 0, restSec: 60,
     cues: ['Niente dondolio, spalle attive', 'Porta le ginocchia al petto e scendi piano'], subs: ['deadbug', 'plank'] },
   { ...base, key: 'rdl', name: 'Stacco rumeno con manubri', group: 'gambe', perHand: true, increment: 1, restSec: 90,
-    cues: ['Schiena neutra, spingi il bacino indietro', 'Manubri vicini alle gambe, ginocchia morbide'], subs: ['goblet'] },
+    cues: ['Schiena neutra, spingi il bacino indietro', 'Manubri vicini alle gambe, ginocchia morbide'], subs: [] },
   { ...base, key: 'split', name: 'Split squat con manubri', group: 'gambe', perHand: true, increment: 1, restSec: 90,
     cues: ['Busto dritto, scendi in verticale', 'Ginocchio davanti in linea con il piede'], subs: ['goblet'] },
   { ...base, key: 'dip', name: 'Dip alle parallele', group: 'spinta', bodyweight: true, increment: 0, restSec: 120,
