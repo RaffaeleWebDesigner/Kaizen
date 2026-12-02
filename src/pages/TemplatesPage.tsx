@@ -27,7 +27,7 @@ export default function TemplatesPage() {
           <h2 className="font-bold text-lg">{PLAN_NAME}</h2>
           <p className="text-sm text-muted mb-2">
             Tre sedute fisse per 12 settimane, costruite attorno al calcio (allenamento il mercoledì, partita il venerdì):
-            A lunedì con le gambe pesanti, B martedì solo parte alta, C domenica potenza e atletismo. La seduta minima resta com’è.
+            A lunedì con le gambe pesanti, B martedì solo parte alta, C domenica potenza e parte alta. Versione 3, basata sugli studi: più serie per schiena, spalle e bicipiti, panca con i manubri, fasce di ripetizioni più larghe. La seduta minima resta com’è.
           </p>
           {!applied && (
             <ul className="text-sm space-y-1 mb-3">
