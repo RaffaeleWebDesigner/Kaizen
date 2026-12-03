@@ -21,7 +21,7 @@ export interface ProgressionOpts {
 /** Ultimo registro di un esercizio nelle sedute fatte (ordinate dalla più recente). */
 export function lastLogOf(history: Session[], exerciseId: number, beforeDate?: string): { log: ExerciseLog; session: Session } | null {
   for (const s of history) {
-    if (s.status !== 'done') continue;
+    if (s.status !== 'done' || s.extra) continue;
     if (beforeDate && s.date >= beforeDate) continue;
     const log = s.exercises.find((e) => e.exerciseId === exerciseId && e.sets.length > 0);
     if (log) return { log, session: s };
@@ -36,7 +36,7 @@ export const RESTART_GAP_DAYS = 7;
  * history: sedute (qualsiasi stato) ordinate dalla più recente.
  */
 export function suggestTarget(row: RowLike, ex: ExLike, exerciseId: number, history: Session[], today: string, opts: ProgressionOpts = {}): Target {
-  const done = history.filter((s) => s.status === 'done' && s.date <= today);
+  const done = history.filter((s) => s.status === 'done' && !s.extra && s.date <= today);
   const prev = lastLogOf(done, exerciseId, undefined);
   const sets = row.sets;
   const totals = opts.plateTotals && opts.plateTotals.length > 1 ? opts.plateTotals : null;

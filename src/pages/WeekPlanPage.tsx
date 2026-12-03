@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button, Card, Header, Sheet, toast } from '../components/ui';
+import { sessionTitle } from '../lib/extraSession';
 import { db } from '../db';
 import { setSetting } from '../lib/settings';
 import { KIND_LABEL, type SessionKind } from '../db';
@@ -86,7 +87,7 @@ export default function WeekPlanPage() {
               <button key={d.date} onClick={() => setDay(d.date)} className={`w-full flex items-center gap-3 py-2 text-sm text-left active:bg-surface2 ${d.date < today && !d.done.length ? 'opacity-50' : ''}`}>
                 <span className={`w-20 shrink-0 capitalize ${d.date === today ? 'text-accent font-bold' : 'text-muted'}`}>{d.date === today ? 'oggi' : dayName(d.date)}</span>
                 <span className="flex-1 flex flex-wrap gap-1.5 min-h-[26px] items-center">
-                  {d.done.map((s) => <span key={s.id} className="px-2 py-0.5 rounded-full bg-accent text-black font-semibold">✓ {KIND_LABEL[s.kind]}</span>)}
+                  {d.done.map((s) => <span key={s.id} className="px-2 py-0.5 rounded-full bg-accent text-black font-semibold">✓ {sessionTitle(s, KIND_LABEL[s.kind])}</span>)}
                   {!d.done.length && d.planned && <span className="px-2 py-0.5 rounded-full border border-accent/60 text-accent">{d.planned === 'gym' ? 'Palestra' : KIND_LABEL[d.planned]}{d.extra ? ' · extra' : ''}</span>}
                   {!d.done.length && !d.planned && d.suggested && <span className={`px-2 py-0.5 rounded-full border ${d.legsOk ? 'border-accent/60 text-accent' : 'border-minima/60 text-minima'}`}>{d.legsOk ? 'Palestra consigliata' : 'Solo parte alta'}</span>}
                   {d.training && <span className="px-2 py-0.5 rounded-full bg-surface2">⚽ Allenamento</span>}

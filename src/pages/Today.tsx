@@ -11,6 +11,8 @@ import { doneSessions, streak, weekStats } from '../lib/stats';
 import { countdown, HEAVY_LEG_SETS, legWarning, matchTime, nextMatch, templateLegSets } from '../lib/football';
 import { addDays, fmtDate, fmtDateLong, mondayOf, todayISO, diffDays, weekdayMon } from '../lib/dates';
 import { createSession } from '../lib/sessionUtils';
+import { sessionTitle } from '../lib/extraSession';
+import { ExtraPicker } from '../components/ExtraSession';
 import { DAILY_LINES, JAR_LINE, pick } from '../lib/texts';
 import { dueMonthly } from './MonthlyReview';
 import { photoDue } from '../lib/photos';
@@ -35,6 +37,7 @@ export default function Today() {
   const [legAsk, setLegAsk] = useState<{ kind: SessionKind; reason: string } | null>(null);
   const [letterClosed, setLetterClosed] = useState(false);
   const [showAll, setShowAll] = useState(false);
+  const [extraOpen, setExtraOpen] = useState(false);
   const photos = useLiveQuery(() => db.photos.toArray(), []);
   const attempts = useLiveQuery(() => db.challengeAttempts.toArray(), []);
   const challenges = useLiveQuery(() => db.challenges.toArray(), []);
@@ -155,14 +158,14 @@ export default function Today() {
           <Link to={`/seduta/${open.id}`} className="block kz-rise">
             <div className="rounded-3xl p-5 bg-gradient-to-br from-accent to-[#8fd400] text-black">
               <div className="text-xs uppercase tracking-widest font-bold opacity-70">Seduta in corso</div>
-              <div className="text-2xl font-black">{KIND_LABEL[open.kind]}</div>
+              <div className="text-2xl font-black">{sessionTitle(open, KIND_LABEL[open.kind])}</div>
               <div className="mt-3 h-14 rounded-2xl bg-black text-accent font-bold grid place-items-center text-lg">Riprendi ›</div>
             </div>
           </Link>
         ) : doneToday.length > 0 ? (
           <div className="rounded-3xl p-5 bg-surface border border-accent/50 kz-rise">
             <div className="text-xs uppercase tracking-widest text-accent font-bold">Oggi fatto</div>
-            <div className="text-2xl font-black">✓ {doneToday.map((x) => KIND_LABEL[x.kind]).join(' + ')}</div>
+            <div className="text-2xl font-black">✓ {doneToday.map((x) => sessionTitle(x, KIND_LABEL[x.kind])).join(' + ')}</div>
             <p className="text-sm text-muted mt-1">Ottimo così. Il prossimo passo è recuperare bene.</p>
           </div>
         ) : (
@@ -196,6 +199,11 @@ export default function Today() {
           </div>
         ) : (
           <Button className="w-full" onClick={() => setShowAll(true)}>Altre sedute (A, B, C)</Button>
+        )}
+        {!open && (
+          <button onClick={() => setExtraOpen(true)} className="w-full h-12 rounded-2xl text-sm font-semibold bg-surface2 border border-sky-400/40 text-sky-300 active:scale-[0.98] transition">
+            ⚡ Seduta extra · pre/post calcio
+          </button>
         )}
 
         {/* Settimana */}
@@ -316,6 +324,7 @@ export default function Today() {
       {showLetter && settings.letterCurrent && (
         <LetterOverlay letter={settings.letterCurrent} reason={`Fermo da ${idleDays} giorni`} onClose={() => { setLetterClosed(true); setSetting('letterShownOn', today); }} />
       )}
+      {extraOpen && <ExtraPicker open onClose={() => setExtraOpen(false)} data={data} today={today} />}
       <Sheet open={!!legAsk} onClose={() => setLegAsk(null)} title="Gambe pesanti sconsigliate oggi">
         <p className="text-muted mb-4">{legAsk?.reason} Ti propongo di fare solo la parte alta e arrivare fresco in campo.</p>
         <div className="grid gap-2">

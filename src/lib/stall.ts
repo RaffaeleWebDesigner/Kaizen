@@ -8,7 +8,7 @@ export interface LogEntry {
 /** Registri fatti di un esercizio, dal più vecchio al più recente. */
 export function exerciseLogs(history: Session[], exerciseId: number, upTo?: string): LogEntry[] {
   return history
-    .filter((s) => s.status === 'done' && (!upTo || s.date <= upTo))
+    .filter((s) => s.status === 'done' && !s.extra && (!upTo || s.date <= upTo))
     .sort((a, b) => a.date.localeCompare(b.date) || (a.endedAt ?? 0) - (b.endedAt ?? 0))
     .flatMap((s) => s.exercises.filter((e) => e.exerciseId === exerciseId && e.sets.length > 0).map((log) => ({ log, date: s.date })));
 }

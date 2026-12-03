@@ -110,6 +110,8 @@ export interface Session {
   feeling: number | null; // 1-5
   notes: string;
   exercises: ExerciseLog[];
+  /** seduta extra (pre/post allenamento o partita): non conta nella settimana né nelle progressioni */
+  extra?: import('./lib/extraSession').ExtraInfo;
 }
 
 export type DayMarkType = 'skipped' | 'sick' | 'training_cancelled';

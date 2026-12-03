@@ -9,6 +9,8 @@ import RestTimer, { primeAudio, type TimerState } from '../components/RestTimer'
 import { haptic, playSessionDone, playSetDone } from '../lib/sound';
 import { ExercisePicker } from './TemplateEdit';
 import { db, GROUP_LABEL, KIND_LABEL, type ExerciseLog, type Session } from '../db';
+import { sessionTitle } from '../lib/extraSession';
+import { ExtraWhy } from '../components/ExtraSession';
 import { useData, type AppData } from '../lib/useData';
 import { lastLogOf } from '../lib/progression';
 import { buildLog } from '../lib/sessionUtils';
@@ -98,7 +100,7 @@ export default function SessionPage() {
   return (
     <div className="pb-40">
       <Header
-        title={KIND_LABEL[s.kind]}
+        title={sessionTitle(s, KIND_LABEL[s.kind])}
         back="/"
         right={
           <div className="text-right pr-2">
@@ -119,6 +121,7 @@ export default function SessionPage() {
             <div className="text-sm text-muted">Fai il primo esercizio, poi decidi. Anche se ti fermi qui, la seduta conta.</div>
           </Card>
         )}
+        {s.extra && <ExtraWhy info={s.extra} />}
         {!isLive && <p className="text-sm text-muted">{s.status === 'done' ? 'Stai modificando una seduta salvata' : 'Seduta registrata a posteriori'} · {fmtDateLong(s.date)}</p>}
         {isLive && elapsedMin !== null && elapsedMin >= 45 && (
           <Card className="border-accent/50">

@@ -66,7 +66,7 @@ export async function sessionHistory(): Promise<Session[]> {
 /** Prepara il registro di un esercizio con l'obiettivo di oggi. */
 export async function buildLog(ex: Exercise, date: string, row?: Partial<TemplateRow>, history?: Session[]): Promise<ExerciseLog> {
   const hist = history ?? (await sessionHistory());
-  const prevLog = hist.find((s) => s.status === 'done' && s.exercises.some((e) => e.exerciseId === ex.id))?.exercises.find((e) => e.exerciseId === ex.id);
+  const prevLog = hist.find((s) => s.status === 'done' && !s.extra && s.exercises.some((e) => e.exerciseId === ex.id))?.exercises.find((e) => e.exerciseId === ex.id);
   const r = rowFor(ex, row ?? (prevLog ? { repMin: prevLog.repMin, repMax: prevLog.repMax, sets: prevLog.sets.length, startLoad: prevLog.sets[0]?.load ?? 0, restSec: prevLog.restSec } : undefined));
   const settings = await getSettings();
   const exx = withBar(ex, settings);

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button, Card, Header, Sheet, toast } from '../components/ui';
 import { db, KIND_LABEL, type SessionKind } from '../db';
+import { sessionTitle } from '../lib/extraSession';
 import { useData, type AppData } from '../lib/useData';
 import { addDays, DAY_SHORT_LIST, fmtDateLong, mondayOf, monthName, todayISO, toISO } from '../lib/dates';
 import { trainingDates } from '../lib/football';
@@ -140,7 +141,7 @@ function DaySheet({ date, data, onClose }: { date: string; data: AppData; onClos
           <Link key={s.id} to={`/seduta/${s.id}`} className="block">
             <Card className="p-3">
               <div className="flex justify-between">
-                <b className={s.kind === 'MIN' ? 'text-minima' : 'text-accent'}>{KIND_LABEL[s.kind]}</b>
+                <b className={s.kind === 'MIN' ? 'text-minima' : 'text-accent'}>{sessionTitle(s, KIND_LABEL[s.kind])}</b>
                 <span className="text-sm text-muted">Dettaglio ›</span>
               </div>
               <div className="text-sm text-muted">

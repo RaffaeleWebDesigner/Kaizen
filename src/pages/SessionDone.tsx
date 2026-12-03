@@ -2,6 +2,7 @@ import { Link, useParams } from 'react-router-dom';
 import { Button, Card, Confetti, CountUp, toast } from '../components/ui';
 import { SessionXpCard } from '../components/Game';
 import { KIND_LABEL } from '../db';
+import { sessionTitle } from '../lib/extraSession';
 import { useData } from '../lib/useData';
 import { doneSessions } from '../lib/stats';
 import { DONE_LINES, pick } from '../lib/texts';
@@ -25,7 +26,7 @@ export default function SessionDone() {
       </div>
       <SessionXpCard sessionId={s.id!} />
       <Card className="mb-3">
-        <div className="font-bold">{KIND_LABEL[s.kind]}</div>
+        <div className="font-bold">{sessionTitle(s, KIND_LABEL[s.kind])}</div>
         <div className="text-sm text-muted">
           {sets} serie fatte{s.durationMin ? ` · ${s.durationMin} min` : ''}{s.feeling ? ` · voto ${s.feeling}/5` : ''}
         </div>

@@ -103,7 +103,7 @@ function entries(ctx: SeasonCtx, ids: Set<number>, from: string, to: string): En
 }
 
 const doneIn = (ctx: SeasonCtx, from: string, to: string) =>
-  ctx.sessions.filter((s) => s.status === 'done' && s.date >= from && s.date <= to);
+  ctx.sessions.filter((s) => s.status === 'done' && !s.extra && s.date >= from && s.date <= to);
 
 // ---------- massimale stimato (mai test reali) ----------
 

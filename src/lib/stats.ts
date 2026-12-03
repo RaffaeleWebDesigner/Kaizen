@@ -32,7 +32,7 @@ export function weekStats(sessions: Session[], marks: DayMark[], startDate: stri
   const currentMonday = mondayOf(today);
   for (let m = mondayOf(startDate); m <= currentMonday; m = addDays(m, 7)) {
     const end = addDays(m, 6);
-    const inWeek = done.filter((s) => s.date >= m && s.date <= end);
+    const inWeek = done.filter((s) => !s.extra && s.date >= m && s.date <= end);
     const sick = new Set(marks.filter((x) => x.type === 'sick' && x.date >= m && x.date <= end).map((x) => x.date)).size;
     const target = weekTarget(goal, sick);
     const n = inWeek.length;
