@@ -32,6 +32,12 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}'],
         navigateFallback: 'index.html',
+        // foto degli esercizi: scaricate solo quando servono, poi restano offline
+        runtimeCaching: [{
+          urlPattern: /\/esercizi\/.*\.webp$/,
+          handler: 'CacheFirst',
+          options: { cacheName: 'esercizi-foto', expiration: { maxEntries: 200 } },
+        }],
       },
     }),
   ],
