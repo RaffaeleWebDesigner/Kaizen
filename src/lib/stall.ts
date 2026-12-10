@@ -13,6 +13,12 @@ export function exerciseLogs(history: Session[], exerciseId: number, upTo?: stri
     .flatMap((s) => s.exercises.filter((e) => e.exerciseId === exerciseId && e.sets.length > 0).map((log) => ({ log, date: s.date })));
 }
 
+/** Media delle ripetizioni delle serie fatte: vede il progresso anche quando sale solo una serie (3-3-3 → 4-4-3). */
+export function avgReps(log: ExerciseLog): number {
+  const ref = log.sets.filter((s) => s.done).length ? log.sets.filter((s) => s.done) : log.sets;
+  return ref.reduce((t, s) => t + s.reps, 0) / Math.max(1, ref.length);
+}
+
 export function levelOf(log: ExerciseLog) {
   const ref = log.sets.filter((s) => s.done).length ? log.sets.filter((s) => s.done) : log.sets;
   return { load: Math.max(...ref.map((s) => s.load)), reps: Math.min(...ref.map((s) => s.reps)) };
@@ -20,15 +26,23 @@ export function levelOf(log: ExerciseLog) {
 
 const isDeload = (l: ExerciseLog) => l.target?.kind === 'deload';
 
-/** Progresso rispetto alla seduta precedente: più carico, oppure stesso carico e più ripetizioni. */
+/**
+ * Progresso rispetto alla seduta precedente: più carico, oppure stesso carico e più ripetizioni
+ * (nella serie peggiore o in media sulle serie).
+ */
 export function progressed(prev: ExerciseLog, cur: ExerciseLog): boolean {
   const a = levelOf(prev);
   const b = levelOf(cur);
-  return b.load > a.load + 1e-9 || (Math.abs(b.load - a.load) < 1e-9 && b.reps > a.reps);
+  if (b.load > a.load + 1e-9) return true;
+  if (Math.abs(b.load - a.load) >= 1e-9) return false;
+  return b.reps > a.reps || avgReps(cur) > avgReps(prev) + 1e-9;
 }
 
+/**
+ * Seduta senza progresso. Il RIR non conta: allenarsi a 0-1 ripetizioni dal cedimento è la zona più
+ * efficace per l'ipertrofia, quindi non è un segnale di stallo se carico o ripetizioni salgono.
+ */
 function noProgress(prev: ExerciseLog | null, cur: ExerciseLog): boolean {
-  if (cur.rir !== null && cur.rir < 2) return true;
   if (!prev) return false;
   return !progressed(prev, cur);
 }

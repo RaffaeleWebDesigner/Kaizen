@@ -431,7 +431,7 @@ function ExerciseCard({ log, data, history, sessionDate, onChange, onRemove, onR
           <div className="mt-4">
             <div className="text-sm text-muted mb-1">RIR: ripetizioni che avevi ancora in canna</div>
             <Chips options={[0, 1, 2, 3, 4, 5].map((n) => ({ value: n, label: String(n) }))} value={log.rir} onChange={(v) => onChange({ rir: v === log.rir ? null : v })} />
-            {log.rir !== null && log.rir < 2 && <p className="text-xs text-minima mt-1">Sotto 2 sei vicino al limite: la prossima volta stesso obiettivo, con più margine.</p>}
+            {log.rir === 0 && <p className="text-xs text-minima mt-1">Cedimento: la prossima volta stesso obiettivo per consolidarlo. Per crescere l'ideale è 1-2.</p>}
           </div>
 
           <button

@@ -36,8 +36,12 @@ describe('progressione Kaizen', () => {
     const t = suggestTarget(row, { ...ex, unit: 'lb', stackStep: 15, increment: 15 }, 1, h, '2026-11-20');
     expect(t).toMatchObject({ reps: 8, load: 60, kind: 'load' });
   });
-  it('RIR sotto 2: stesso obiettivo', () => {
+  it('RIR 1 (zona più efficace per l\'ipertrofia): +1 ripetizione', () => {
     const h = [session('2026-11-18', log([[9, 10, true], [9, 10, true], [9, 10, true]], 1))];
+    expect(suggestTarget(row, ex, 1, h, '2026-11-20')).toMatchObject({ reps: 10, load: 10, kind: 'reps' });
+  });
+  it('RIR 0 (cedimento): stesso obiettivo per consolidarlo', () => {
+    const h = [session('2026-11-18', log([[9, 10, true], [9, 10, true], [9, 10, true]], 0))];
     expect(suggestTarget(row, ex, 1, h, '2026-11-20')).toMatchObject({ reps: 9, load: 10, kind: 'same' });
   });
   it('serie non completate: stesso obiettivo', () => {

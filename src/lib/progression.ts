@@ -32,6 +32,12 @@ export function lastLogOf(history: Session[], exerciseId: number, beforeDate?: s
 export const RESTART_GAP_DAYS = 7;
 
 /**
+ * RIR minimo per salire. Per l'ipertrofia le serie più efficaci sono a 0-2 ripetizioni dal cedimento
+ * (Robinson 2024, Refalo 2023): con RIR 1 o 2 si sale, solo a RIR 0 (cedimento) si consolida lo stesso obiettivo.
+ */
+export const MIN_RIR_TO_PROGRESS = 1;
+
+/**
  * Logica Kaizen: progressione minima, mai salti.
  * history: sedute (qualsiasi stato) ordinate dalla più recente.
  */
@@ -113,7 +119,8 @@ export function suggestTarget(row: RowLike, ex: ExLike, exerciseId: number, hist
 
   if (stall.stalled && !stall.deloadDone) {
     const dl = ex.type === 'time' ? load : lighter(load);
-    const dr = ex.type === 'time' || (ex.bodyweight && load === 0) ? Math.max(1, Math.round(level * 0.9)) : level;
+    // a corpo libero togli almeno 1 ripetizione, altrimenti con poche ripetizioni lo scarico non cambia nulla
+    const dr = ex.type === 'time' || (ex.bodyweight && load === 0) ? Math.max(1, Math.min(level - 1, Math.round(level * 0.9))) : level;
     return {
       sets,
       reps: dr,
@@ -146,8 +153,8 @@ export function suggestTarget(row: RowLike, ex: ExLike, exerciseId: number, hist
   if (log.rir === null || log.rir === undefined) {
     return { sets, reps: level, load, kind: 'same', message: 'RIR non segnato la volta scorsa: stesso obiettivo. Segnalo oggi e la prossima si sale.' };
   }
-  if (log.rir < 2) {
-    return { sets, reps: level, load, kind: 'same', message: 'RIR sotto 2 la volta scorsa: stesso obiettivo, con più margine.' };
+  if (log.rir < MIN_RIR_TO_PROGRESS) {
+    return { sets, reps: level, load, kind: 'same', message: 'Cedimento (RIR 0) la volta scorsa: stesso obiettivo, per consolidarlo. Punta a chiudere con 1-2 ripetizioni in canna.' };
   }
   if (level < row.repMax) {
     return { sets, reps: level + 1, load, kind: 'reps', message: '+1 ripetizione per serie. Un passo piccolo, tutto qui.' };

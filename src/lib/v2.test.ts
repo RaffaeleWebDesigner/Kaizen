@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { ExerciseLog, Session } from '../db';
 import { nextPlatesTotal, plateTotals, solveTotal } from './plates';
 import { suggestTarget } from './progression';
-import { stallInfo, exerciseLogs } from './stall';
+import { stallInfo, exerciseLogs, progressed } from './stall';
 import { estimate1RM, levelFromIndex, levelName, MAX_LEVEL } from './rank';
 import { challengeDateProblem, challengeTextProblem, unlockStatus } from './challenges';
 import { weekStats } from './stats';
@@ -45,7 +45,7 @@ const row = { sets: 3, repMin: 8, repMax: 10, startLoad: 30 };
 const ex = { type: 'reps' as const, increment: 1, stackStep: null, bodyweight: false, unit: 'kg' as const };
 
 describe('stallo', () => {
-  const h = [ses('2026-11-20', log(30, 8, 1)), ses('2026-11-18', log(30, 8, 1)), ses('2026-11-16', log(30, 8, 1))];
+  const h = [ses('2026-11-20', log(30, 8, 1)), ses('2026-11-18', log(30, 8, 1)), ses('2026-11-16', log(30, 8, 1)), ses('2026-11-14', log(30, 8, 2))];
   it('3 sedute senza progressione = stallo, poi scarico -10%', () => {
     expect(stallInfo(exerciseLogs(h, 1)).stalled).toBe(true);
     const t = suggestTarget(row, ex, 1, h, '2026-11-22', { plateTotals: plateTotals(plates) });
@@ -62,6 +62,20 @@ describe('stallo', () => {
     const h3 = [ses('2026-11-30', log(30, 8, 1)), ses('2026-11-28', log(30, 8, 1)), ses('2026-11-26', log(30, 8, 1, { target: { sets: 3, reps: 8, load: 30, kind: 'after_deload', message: '' } })), ses('2026-11-22', d), ...h];
     const t = suggestTarget(row, ex, 1, h3, '2026-12-01');
     expect(t.advice).toBe('substitute');
+  });
+  it('RIR basso ma ripetizioni che salgono: niente stallo', () => {
+    const hr = [ses('2026-11-20', log(30, 10, 0)), ses('2026-11-18', log(30, 9, 1)), ses('2026-11-16', log(30, 8, 0)), ses('2026-11-14', log(30, 8, 1))];
+    expect(stallInfo(exerciseLogs(hr, 1)).stalled).toBe(false);
+  });
+  it('conta anche il progresso in media (3-3-3 → 4-4-3)', () => {
+    const a = log(0, 3, 1);
+    const b = log(0, 3, 1, { sets: [4, 4, 3].map((r) => ({ reps: r, load: 0, done: true })) });
+    expect(progressed(a, b)).toBe(true);
+  });
+  it('scarico a corpo libero con poche ripetizioni: almeno -1 ripetizione', () => {
+    const bw = { type: 'reps' as const, increment: 0, stackStep: null, bodyweight: true, unit: 'kg' as const };
+    const hb = [ses('2026-11-20', log(0, 3, 1)), ses('2026-11-18', log(0, 3, 1)), ses('2026-11-16', log(0, 3, 1)), ses('2026-11-14', log(0, 3, 1))];
+    expect(suggestTarget({ sets: 3, repMin: 5, repMax: 12, startLoad: 0 }, bw, 1, hb, '2026-11-22')).toMatchObject({ kind: 'deload', reps: 2 });
   });
   it('dolore in 2 sedute di fila: sostituzione e medico', () => {
     const hp = [ses('2026-11-20', log(30, 8, 3, { pain: true })), ses('2026-11-18', log(30, 8, 3, { pain: true }))];
