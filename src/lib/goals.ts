@@ -245,7 +245,7 @@ function rawProgress(goal: Goal, ctx: GoalCtx): GoalProgress {
         pct,
         done,
         next: done ? null : `Prossima tappa: ${fmtLevel(p, sets, p.steps[0])}${p.steps[0].load !== p.cur?.load && p.cur ? ' (il salto più piccolo)' : ''}.`,
-        eta: done ? null : `Almeno ${left} ${left === 1 ? 'seduta riuscita' : 'sedute riuscite'} con RIR ≥ 2, circa ${weeks} ${weeks === 1 ? 'settimana' : 'settimane'} al tuo ritmo. Senza fretta: conta la direzione.`,
+        eta: done ? null : `Almeno ${left} ${left === 1 ? 'seduta riuscita' : 'sedute riuscite'} con RIR ≥ 1, circa ${weeks} ${weeks === 1 ? 'settimana' : 'settimane'} al tuo ritmo. Senza fretta: conta la direzione.`,
         milestones: total >= 4 ? quarters(pct) : [],
       };
     }
