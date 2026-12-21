@@ -1,5 +1,5 @@
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import { IconChart, IconDumbbell, IconHome, IconTrophy, IconUser } from './icons';
+import { IconChart, IconDumbbell, IconHome, IconMenu, IconTrophy } from './icons';
 
 /** Le 5 schede in basso. Ogni scheda raggruppa più pagine, raggiungibili dalle linguette in alto. */
 export const HUBS = [
@@ -32,7 +32,7 @@ export const HUBS = [
       { to: '/revisioni', label: 'Revisioni' },
     ],
   },
-  { key: 'tu', to: '/altro', label: 'Tu', Icon: IconUser, pages: [] },
+  { key: 'tu', to: '/altro', label: 'Menu', Icon: IconMenu, pages: [] },
 ];
 
 const EXTRA: Record<string, string> = {
@@ -53,12 +53,12 @@ export function SubNav() {
   const hub = HUBS.find((h) => h.pages.some((p) => p.to === pathname));
   if (!hub) return null;
   return (
-    <div className="flex gap-1.5 overflow-x-auto no-scrollbar px-3 pb-2.5" role="tablist">
+    <div className="flex flex-wrap gap-1.5 px-3 pb-2.5 tab:hidden" role="tablist">
       {hub.pages.map((p) => {
         const active = p.to === pathname;
         return (
           <Link key={p.to} to={p.to} replace role="tab" aria-selected={active}
-            className={`shrink-0 h-9 px-3.5 rounded-full text-sm grid place-items-center transition active:scale-95 ${active ? 'bg-ink text-black font-semibold' : 'bg-surface2 text-muted border border-line'}`}>
+            className={`shrink-0 h-8 px-3 rounded-full text-sm grid place-items-center transition active:scale-95 ${active ? 'bg-ink text-black font-semibold' : 'bg-surface2 text-muted border border-line'}`}>
             {p.label}
           </Link>
         );
@@ -85,17 +85,32 @@ export function BottomNav() {
         <div className="text-[11px] uppercase tracking-[0.2em] text-muted font-bold">Metodo</div>
         <div className="text-2xl font-black tracking-tight text-accent leading-none">Kaizen</div>
       </div>
-      <div className="max-w-lg mx-auto grid grid-cols-5 px-1 tab:grid-cols-1 tab:gap-1 tab:px-3">
+      <div className="max-w-lg mx-auto grid grid-cols-5 px-1 tab:grid-cols-1 tab:gap-0.5 tab:px-3 tab:overflow-y-auto tab:max-h-[calc(100vh-7.5rem)] tab:pb-4">
         {HUBS.map((t) => {
           const active = t.key === cur;
           return (
-            <NavLink key={t.key} to={t.to} end={t.to === '/'}
-              className={`relative flex flex-col items-center justify-center h-16 text-[11px] gap-1 transition ${active ? 'text-accent font-semibold' : 'text-muted'} tab:flex-row tab:justify-start tab:h-14 tab:gap-3 tab:px-2 tab:text-base tab:rounded-2xl ${active ? 'tab:bg-accent/10' : ''}`}>
-              <span className={`grid place-items-center h-8 w-14 rounded-full transition-all duration-300 ${active ? 'bg-accent/15 scale-100' : 'scale-90'} tab:w-10 tab:h-10 tab:scale-100 tab:bg-transparent`}>
-                <t.Icon size={22} />
-              </span>
-              {t.label}
-            </NavLink>
+            <div key={t.key} className="contents tab:block">
+              <NavLink to={t.to} end={t.to === '/'}
+                className={`relative flex flex-col items-center justify-center h-16 text-[11px] gap-1 transition ${active ? 'text-accent font-semibold' : 'text-muted'} tab:flex-row tab:justify-start tab:h-12 tab:gap-3 tab:px-2 tab:text-base tab:rounded-2xl ${active ? 'tab:bg-accent/10' : ''}`}>
+                <span className={`grid place-items-center h-8 w-14 rounded-full transition-all duration-300 ${active ? 'bg-accent/15 scale-100' : 'scale-90'} tab:w-10 tab:h-10 tab:scale-100 tab:bg-transparent`}>
+                  <t.Icon size={22} />
+                </span>
+                {t.label}
+              </NavLink>
+              {/* iPad: le pagine di ogni scheda sempre in vista, senza cercarle nelle linguette */}
+              {t.pages.length > 0 && (
+                <div className="hidden tab:flex flex-col ml-[3.25rem] mb-1 border-l border-line">
+                  {t.pages.map((p) => {
+                    const on = loc.pathname === p.to || (p.to !== t.to && loc.pathname.startsWith(p.to + '/'));
+                    return (
+                      <Link key={p.to} to={p.to} className={`h-8 pl-3 flex items-center text-sm -ml-px border-l-2 ${on ? 'border-accent text-ink font-semibold' : 'border-transparent text-muted active:text-ink'}`}>
+                        {p.label}
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           );
         })}
       </div>

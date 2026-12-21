@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode, type ButtonHTMLAttributes } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { IconSearch } from './icons';
 import { hubTitle, SubNav } from './Nav';
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'minima';
@@ -42,6 +43,11 @@ export function Header({ title, back, right }: { title: string; back?: boolean |
         )}
         <h1 className={`font-bold flex-1 truncate ${hub ? 'text-2xl tracking-tight' : 'text-lg'}`}>{title}</h1>
         {right}
+        {hub && (
+          <Link to="/altro?cerca=1" aria-label="Cerca una pagina" className="w-11 h-11 grid place-items-center rounded-full text-muted active:text-ink active:bg-surface2">
+            <IconSearch size={22} />
+          </Link>
+        )}
       </div>
       <SubNav />
     </header>

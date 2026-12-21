@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
+import { trackVisit } from './lib/menu';
 import { HashRouter, Routes, Route, useLocation } from 'react-router-dom';
 import BossGallery from './pages/BossGallery';
 import { BottomNav, navHidden } from './components/Nav';
@@ -41,6 +42,7 @@ import SupplementsPage from './pages/SupplementsPage';
 function Shell({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   const side = !navHidden(pathname);
+  useEffect(() => trackVisit(pathname), [pathname]);
   // pagine con layout a più colonne in orizzontale
   const wide = pathname.startsWith('/seduta/') ? 'wide:max-w-6xl' : ['/', '/scheda', '/stagione', '/progressi'].includes(pathname) ? 'wide:max-w-5xl' : 'wide:max-w-3xl';
   return (
