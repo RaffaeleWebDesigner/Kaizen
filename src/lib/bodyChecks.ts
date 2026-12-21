@@ -3,8 +3,8 @@ import { addDays, diffDays } from './dates';
 
 /** Ogni quanti giorni chiedere la pesata. */
 export const WEIGH_EVERY_DAYS = 7;
-/** Dopo quanti giorni senza gambe parte l'avviso ("più di 7 giorni"). */
-export const LEGS_IDLE_DAYS = 7;
+/** Dopo quanti giorni senza gambe parte l'avviso: Raffa punta sulla parte alta e gioca a calcio, quindi basta mantenerle (1 seduta ogni 2 settimane). */
+export const LEGS_IDLE_DAYS = 14;
 /** Serie di gambe vere che servono perché una seduta conti (una minima con 2 serie di goblet non basta). */
 export const MIN_LEG_SETS = 3;
 

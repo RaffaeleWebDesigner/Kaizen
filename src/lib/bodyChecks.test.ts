@@ -30,12 +30,12 @@ describe('pesata settimanale', () => {
 describe('gambe ferme', () => {
   const start = '2026-11-16';
   it('conta dall’ultima seduta con almeno 3 serie di gambe fatte', () => {
-    const s = [ses('2026-12-07', [log('gambe', 3)]), ses('2026-12-10', [log('petto', 3)]), ses('2026-12-16', [log('gambe', 2)])];
-    expect(legsIdle(s, '2026-12-21', start)).toEqual({ due: true, lastDate: '2026-12-07', days: 14 });
+    const s = [ses('2026-12-06', [log('gambe', 3)]), ses('2026-12-10', [log('petto', 3)]), ses('2026-12-16', [log('gambe', 2)])];
+    expect(legsIdle(s, '2026-12-21', start)).toEqual({ due: true, lastDate: '2026-12-06', days: 15 });
   });
-  it('non scatta entro 7 giorni', () => {
-    expect(legsIdle([ses('2026-12-14', [log('gambe', 3)])], '2026-12-21', start).due).toBe(false);
-    expect(legsIdle([ses('2026-12-13', [log('gambe', 3)])], '2026-12-21', start).due).toBe(true);
+  it('non scatta entro 14 giorni', () => {
+    expect(legsIdle([ses('2026-12-07', [log('gambe', 3)])], '2026-12-21', start).due).toBe(false);
+    expect(legsIdle([ses('2026-12-06', [log('gambe', 3)])], '2026-12-21', start).due).toBe(true);
   });
   it('salti, polpacci e Copenhagen non contano come gambe', () => {
     const s = [ses('2026-12-20', [log('gambe', 3, false, 'Copenhagen plank'), log('gambe', 3, false, 'Calf raise in piedi'), log('gambe', 3, false, 'Squat jump')])];

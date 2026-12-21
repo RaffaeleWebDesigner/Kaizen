@@ -87,7 +87,7 @@ export function legKind(data: AppData): SessionKind | null {
   return best?.k ?? null;
 }
 
-/** Avviso: gambe ferme da più di 7 giorni. */
+/** Avviso: gambe ferme da più di 2 settimane (si punta sulla parte alta, le gambe vanno solo mantenute). */
 export function LegsIdleCard({ data, today, onStart }: { data: AppData; today: string; onStart: (k: SessionKind) => void }) {
   const l = legsIdle(data.sessions, today, data.settings.startDate);
   const kind = legKind(data);
@@ -97,7 +97,7 @@ export function LegsIdleCard({ data, today, onStart }: { data: AppData; today: s
     <Card className="border-minima/60">
       <div className="font-black text-minima">🦵 Gambe ferme da {l.days} giorni</div>
       <div className="text-sm text-muted">
-        {l.lastDate ? `Ultima volta il ${fmtDate(l.lastDate)}. ` : ''}Sono i muscoli più grandi che hai: la prossima seduta falla con le gambe.
+        {l.lastDate ? `Ultima volta il ${fmtDate(l.lastDate)}. ` : ''}Per la parte alta non servono tante gambe, ma una seduta ogni 2 settimane le mantiene e ti aiuta in campo.
       </div>
       <Button className="w-full mt-3" onClick={() => onStart(kind)}>Inizia {tpl?.name ?? KIND_LABEL[kind]}</Button>
     </Card>
