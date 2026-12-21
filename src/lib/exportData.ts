@@ -109,6 +109,7 @@ export async function coachSummary(mode: 'last' | 'week', ref = todayISO()): Pro
   for (const s of inWeek) out.push(sessionMarkdown(s), '');
   const skipped = marks.filter((m) => m.type === 'skipped');
   const sick = marks.filter((m) => m.type === 'sick');
+  const holidays = marks.filter((m) => m.type === 'holiday');
   if (skipped.length) {
     out.push('### Sedute saltate');
     for (const m of skipped) out.push(`- ${fmtDate(m.date)}${m.plannedKind ? ` (${KIND_LABEL[m.plannedKind]})` : ''}: ${m.reason || 'motivo non scritto'}`);
@@ -117,6 +118,11 @@ export async function coachSummary(mode: 'last' | 'week', ref = todayISO()): Pro
   if (sick.length) {
     out.push('### Stop per malattia');
     for (const m of sick) out.push(`- ${fmtDate(m.date)}`);
+    out.push('');
+  }
+  if (holidays.length) {
+    out.push('### Giorni di festa');
+    for (const m of holidays) out.push(`- ${fmtDate(m.date)}: ${m.reason || 'Festa'}`);
     out.push('');
   }
   // analisi saltate, stallo, dolore e successi

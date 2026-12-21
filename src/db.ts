@@ -114,7 +114,7 @@ export interface Session {
   extra?: import('./lib/extraSession').ExtraInfo;
 }
 
-export type DayMarkType = 'skipped' | 'sick' | 'training_cancelled';
+export type DayMarkType = 'skipped' | 'sick' | 'training_cancelled' | 'holiday';
 
 export interface DayMark {
   id?: number;

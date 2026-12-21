@@ -21,7 +21,7 @@ export default function WeekStrip({ days, today }: { days: WeekDay[]; today: str
           <div key={d.date} className={`rounded-2xl py-1.5 text-center text-[11px] leading-tight ${cls} ${d.date === today ? 'ring-2 ring-ink ring-offset-2 ring-offset-surface' : ''}`}>
             <div className="opacity-80">{dayShort(d.date)}</div>
             <div className="text-base font-black h-5">{did ? '✓' : d.skipped ? '✕' : kind ?? (gym && !past ? '•' : '')}</div>
-            <div className="text-[10px] h-3.5">{d.match ? '🏟️' : d.training ? '⚽' : kind && did ? kind : ''}</div>
+            <div className="text-[10px] h-3.5">{d.match ? '🏟️' : d.holiday ? '🎄' : d.training ? '⚽' : kind && did ? kind : ''}</div>
           </div>
         );
       })}

@@ -56,7 +56,7 @@ export default function ProgressPage() {
               <div key={w.monday}>
                 <div className="flex justify-between text-sm">
                   <span>Sett. {fmtDate(w.monday)}{w.inProgress ? ' (in corso)' : ''}</span>
-                  <span className="tabular"><b>{w.done}</b>/{w.target} · {w.pct}%{w.sick ? ' 🤒' : ''}</span>
+                  <span className="tabular"><b>{w.done}</b>/{w.target} · {w.pct}%{w.sick ? ' 🤒' : ''}{w.holiday ? ' 🎄' : ''}</span>
                 </div>
                 <div className="h-2 bg-line rounded-full overflow-hidden mt-1">
                   <div className={`h-full ${w.ok ? 'bg-accent' : 'bg-muted'}`} style={{ width: `${w.pct}%` }} />
@@ -64,7 +64,7 @@ export default function ProgressPage() {
               </div>
             ))}
           </div>
-          <p className="text-xs text-muted mt-3">Previsto: {data.settings.weeklyGoal} a settimana, meno 1 per ogni giorno di malattia. Barra verde = settimana che tiene la striscia. Sedute saltate in totale: {skipped}.</p>
+          <p className="text-xs text-muted mt-3">Previsto: {data.settings.weeklyGoal} a settimana, meno 1 per ogni giorno di malattia o di festa (con le sole feste resta almeno 1). Barra verde = settimana che tiene la striscia. Sedute saltate in totale: {skipped}.</p>
         </Card>
 
         <Card>

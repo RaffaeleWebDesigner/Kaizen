@@ -262,7 +262,7 @@ export function missedDays(ctx: SeasonCtx, start: string): MissDay[] {
       prev = 'done';
       continue;
     }
-    if (marks.some((m) => m.type === 'sick')) continue;
+    if (marks.some((m) => m.type === 'sick' || m.type === 'holiday')) continue;
     let missed = marks.some((m) => m.type === 'skipped');
     if (!missed && gymDays.includes(weekdayMon(d))) {
       const mon = mondayOf(d);

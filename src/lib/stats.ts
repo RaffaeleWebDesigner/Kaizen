@@ -7,6 +7,8 @@ export interface WeekStat {
   done: number;
   minima: number;
   sick: number;
+  /** giorni di festa segnati (Natale, cene, Capodanno…) */
+  holiday?: number;
   target: number;
   ok: boolean; // striscia mantenuta
   pct: number; // 0-100
@@ -17,9 +19,20 @@ export function doneSessions(sessions: Session[]): Session[] {
   return sessions.filter((s) => s.status === 'done');
 }
 
-/** Regola concordata: ogni giorno di malattia toglie 1 seduta dal previsto. */
-export function weekTarget(goal: number, sickDays: number): number {
-  return Math.max(0, goal - sickDays);
+/**
+ * Regola concordata: ogni giorno di malattia toglie 1 seduta dal previsto.
+ * Ogni giorno di festa toglie 1 seduta anche lui, ma le sole feste non scendono sotto 1:
+ * una seduta a settimana (anche la minima) basta a tenere la striscia e a mantenere i muscoli.
+ */
+export function weekTarget(goal: number, sickDays: number, holidayDays = 0): number {
+  const t = goal - sickDays - holidayDays;
+  const floor = holidayDays > 0 && sickDays === 0 ? Math.min(1, goal) : 0;
+  return Math.max(floor, t);
+}
+
+/** Giorno giustificato: malattia o festa. Non conta come seduta mancata. */
+export function isExcusedMark(m: { type: string }): boolean {
+  return m.type === 'sick' || m.type === 'holiday';
 }
 
 export function weekOk(done: number, target: number): boolean {
@@ -34,13 +47,15 @@ export function weekStats(sessions: Session[], marks: DayMark[], startDate: stri
     const end = addDays(m, 6);
     const inWeek = done.filter((s) => !s.extra && s.date >= m && s.date <= end);
     const sick = new Set(marks.filter((x) => x.type === 'sick' && x.date >= m && x.date <= end).map((x) => x.date)).size;
-    const target = weekTarget(goal, sick);
+    const holiday = new Set(marks.filter((x) => x.type === 'holiday' && x.date >= m && x.date <= end).map((x) => x.date)).size;
+    const target = weekTarget(goal, sick, holiday);
     const n = inWeek.length;
     out.push({
       monday: m,
       done: n,
       minima: inWeek.filter((s) => s.kind === 'MIN').length,
       sick,
+      holiday,
       target,
       ok: weekOk(n, target),
       pct: target === 0 ? 100 : Math.min(100, Math.round((n / target) * 100)),

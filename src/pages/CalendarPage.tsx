@@ -9,6 +9,7 @@ import { trainingDates } from '../lib/football';
 import { createSession } from '../lib/sessionUtils';
 import { DaySuppEditor, PROTEIN_COLOR } from '../components/Supplements';
 import { proteinTotal, useNutritionPrefs, useSuppDays } from '../lib/supplements';
+import { OTHER_HOLIDAY, XMAS_NAMED } from '../lib/holidays';
 
 function BigX({ small, color }: { small?: boolean; color: string }) {
   const s = small ? 22 : 38;
@@ -31,6 +32,7 @@ export function dayInfo(data: AppData, date: string) {
     minima: sessions.some((s) => s.kind === 'MIN'),
     skipped: marks.filter((m) => m.type === 'skipped'),
     sick: marks.filter((m) => m.type === 'sick'),
+    holiday: marks.filter((m) => m.type === 'holiday'),
     matches,
     training,
     trainingCancelled,
@@ -90,6 +92,7 @@ export default function CalendarPage() {
                   {info.matches.length > 0 && '🏟️'}
                   {info.skipped.length > 0 && '❌'}
                   {info.sick.length > 0 && '🤒'}
+                  {info.holiday.length > 0 && '🎄'}
                 </span>
               </button>
             );
@@ -104,6 +107,7 @@ export default function CalendarPage() {
             <div>🏟️ partita</div>
             <div>❌ seduta saltata</div>
             <div>🤒 malattia (giustificata)</div>
+            <div>🎄 festa (giustificata)</div>
             <div className="flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-full bg-accent" /> creatina presa</div>
             <div className="flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-full" style={{ background: PROTEIN_COLOR }} /> proteine segnate</div>
           </div>
@@ -167,6 +171,12 @@ function DaySheet({ date, data, onClose }: { date: string; data: AppData; onClos
             <button className="text-muted text-sm min-h-[40px] px-2" onClick={() => db.dayMarks.delete(m.id!)}>Togli</button>
           </Card>
         ))}
+        {info.holiday.map((m) => (
+          <Card key={m.id} className="p-3 flex items-center gap-2">
+            <span>🎄</span><div className="flex-1"><div className="font-semibold">{m.reason || 'Festa'}</div><div className="text-xs text-muted">giorno di festa: toglie 1 seduta dal previsto</div></div>
+            <button className="text-muted text-sm min-h-[40px] px-2" onClick={() => db.dayMarks.delete(m.id!)}>Togli</button>
+          </Card>
+        ))}
         {info.matches.map((m) => (
           <Card key={m.id} className="p-3 flex items-center gap-2">
             <span>🏟️</span>
@@ -183,7 +193,7 @@ function DaySheet({ date, data, onClose }: { date: string; data: AppData; onClos
             </button>
           </Card>
         )}
-        {!info.sessions.length && !info.skipped.length && !info.sick.length && !info.matches.length && !info.training && !cancelMark && (
+        {!info.sessions.length && !info.skipped.length && !info.sick.length && !info.holiday.length && !info.matches.length && !info.training && !cancelMark && (
           <p className="text-muted text-sm">Nessuna seduta segnata in questo giorno.</p>
         )}
         {!future && <DaySuppEditor date={date} />}
@@ -201,10 +211,13 @@ function DaySheet({ date, data, onClose }: { date: string; data: AppData; onClos
           </div>
         </>
       )}
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-2 gap-2">
         {!future && <Button variant="danger" className="text-sm" onClick={() => nav(`/salta?data=${date}`)}>❌ Saltata</Button>}
         <Button className="text-sm" onClick={async () => { await db.dayMarks.add({ date, type: 'sick', reason: 'Malattia' }); toast('Malattia segnata'); }}>🤒 Malattia</Button>
         <Button className="text-sm" onClick={() => nav(`/calcio?data=${date}`)}>🏟️ Partita</Button>
+        {!info.holiday.length && (
+          <Button className="text-sm" onClick={async () => { await db.dayMarks.add({ date, type: 'holiday', reason: XMAS_NAMED[date.slice(5)] ?? OTHER_HOLIDAY }); toast('Festa segnata: la serie è al sicuro'); }}>🎄 Festa</Button>
+        )}
       </div>
     </Sheet>
   );

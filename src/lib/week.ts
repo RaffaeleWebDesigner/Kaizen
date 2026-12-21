@@ -26,6 +26,7 @@ export interface WeekDay {
   match: Match | null;
   skipped: boolean;
   sick: boolean;
+  holiday: string | null; // nome della festa, se segnata
 }
 
 export function weekPlan(sessions: Session[], marks: DayMark[], matches: Match[], settings: AppSettings, monday: string, today: string): WeekDay[] {
@@ -48,6 +49,7 @@ export function weekPlan(sessions: Session[], marks: DayMark[], matches: Match[]
       match: matches.find((m) => m.date === date) ?? null,
       skipped: marks.some((m) => m.date === date && m.type === 'skipped'),
       sick: marks.some((m) => m.date === date && m.type === 'sick'),
+      holiday: marks.find((m) => m.date === date && m.type === 'holiday')?.reason || (marks.some((m) => m.date === date && m.type === 'holiday') ? 'Festa' : null),
     };
   });
 }

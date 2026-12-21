@@ -72,6 +72,7 @@ export default function WeekPlanPage() {
                   {d.training && <span className="text-xs">⚽ Allenamento</span>}
                   {d.match && <span className="text-xs">🏟️ Partita {d.match.time}</span>}
                   {d.skipped && <span className="text-xs text-danger">saltata</span>}
+                  {d.holiday && <span className="text-xs">🎄 {d.holiday}</span>}
                   {t && (
                     <ul className="mt-1 space-y-1 text-[11px] leading-tight text-muted">
                       {t.rows.map((r, i) => <li key={i}>{data.exById.get(r.exerciseId)?.name ?? '—'}</li>)}
@@ -93,6 +94,7 @@ export default function WeekPlanPage() {
                   {d.training && <span className="px-2 py-0.5 rounded-full bg-surface2">⚽ Allenamento</span>}
                   {d.match && <span className="px-2 py-0.5 rounded-full bg-surface2">🏟️ Partita {d.match.time}</span>}
                   {d.skipped && <span className="px-2 py-0.5 rounded-full bg-danger/15 text-danger">saltata</span>}
+                  {d.holiday && <span className="px-2 py-0.5 rounded-full bg-red-500/15">🎄 {d.holiday}</span>}
                   {!d.done.length && !d.planned && !d.suggested && !d.training && !d.match && !d.skipped && <span className="text-muted/60">riposo</span>}
                 </span>
                 <IconChevron size={16} className="text-muted/60" />

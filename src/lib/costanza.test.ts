@@ -91,3 +91,31 @@ describe('tappe già superate alla partenza', () => {
     expect(goalProgress(g, ctxR).milestones.map((m) => m.key)).toEqual(['q3']);
   });
 });
+
+import { weekTarget as wt, weekStats as ws, streak as stk } from './stats';
+import { xmasWindow, xmasDays } from './holidays';
+
+describe('feste', () => {
+  it('ogni festa toglie 1 seduta ma resta almeno 1', () => {
+    expect(wt(3, 0, 1)).toBe(2);
+    expect(wt(3, 0, 3)).toBe(1);
+    expect(wt(3, 0, 5)).toBe(1);
+    expect(wt(3, 1, 3)).toBe(0); // con la malattia si può scendere a zero
+    expect(wt(3, 2, 0)).toBe(1);
+  });
+  it('la serie regge nelle feste con 1 seduta', () => {
+    const marks = ['2026-12-24', '2026-12-25', '2026-12-26'].map((date) => ({ date, type: 'holiday' as const, reason: 'x' }));
+    const s = (date: string) => ({ date, status: 'done', kind: 'A', exercises: [] }) as never;
+    const weeks = ws([s('2026-12-15'), s('2026-12-16'), s('2026-12-22')], marks, '2026-12-14', '2026-12-28');
+    expect(weeks[1].target).toBe(1);
+    expect(weeks[1].ok).toBe(true);
+    expect(stk(weeks)).toBe(2);
+    const none = ws([s('2026-12-15'), s('2026-12-16')], marks, '2026-12-14', '2026-12-28');
+    expect(none[1].ok).toBe(false);
+  });
+  it('periodo 21/12 → 7/1', () => {
+    expect(xmasWindow('2027-01-03')).toEqual({ from: '2026-12-21', to: '2027-01-07' });
+    expect(xmasWindow('2026-12-21').from).toBe('2026-12-21');
+    expect(xmasDays('2026-12-21').filter((d) => d.name).length).toBe(6);
+  });
+});

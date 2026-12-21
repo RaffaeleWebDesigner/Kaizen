@@ -24,6 +24,7 @@ import { LevelUpOverlay, PlayerCard } from '../components/Game';
 import { CoachCard } from '../components/Characters';
 import { SuppTodayCard } from '../components/Supplements';
 import { LegsIdleCard, WeighInCard } from '../components/BodyChecks';
+import { HolidaysCard } from '../components/Holidays';
 import RankBadge from '../components/RankBadge';
 import { levelName } from '../lib/rank';
 import { useRanks } from './RankPage';
@@ -79,7 +80,7 @@ export default function Today() {
   const nothingToday = !doneToday.length && !open && !marksToday;
   const late = now.getHours() >= 21 && nothingToday;
   const lastDate = done[0]?.date ?? settings.startDate;
-  const sickSince = new Set(marks.filter((m) => m.type === 'sick' && m.date > lastDate && m.date <= today).map((m) => m.date)).size;
+  const sickSince = new Set(marks.filter((m) => (m.type === 'sick' || m.type === 'holiday') && m.date > lastDate && m.date <= today).map((m) => m.date)).size;
   const idleDays = diffDays(today, lastDate) - sickSince;
   const twice = nothingToday && !open ? neverTwiceReason(sessions, marks, settings, today) : null;
   const focusMin = late || !!twice;
@@ -219,9 +220,9 @@ export default function Today() {
               <div className="flex-1 min-w-0">
                 <div className="text-xs uppercase tracking-wide text-muted">Questa settimana</div>
                 <div className="font-bold leading-tight">
-                  {(cur?.done ?? 0) >= (cur?.target ?? 3) ? 'Settimana chiusa 💪' : `Mancano ${(cur?.target ?? 3) - (cur?.done ?? 0)} sedute`}
+                  {(cur?.done ?? 0) >= (cur?.target ?? 3) ? 'Settimana chiusa 💪' : (cur?.target ?? 3) - (cur?.done ?? 0) === 1 ? 'Manca 1 seduta' : `Mancano ${(cur?.target ?? 3) - (cur?.done ?? 0)} sedute`}
                 </div>
-                {cur && cur.sick > 0 && <div className="text-xs text-muted">previsto ridotto per malattia</div>}
+                {cur && (cur.sick > 0 || (cur.holiday ?? 0) > 0) && <div className="text-xs text-muted">previsto ridotto per {cur.sick > 0 && cur.holiday ? 'malattia e feste' : cur.sick > 0 ? 'malattia' : 'feste 🎄'}</div>}
               </div>
               <div className="text-center shrink-0">
                 <div className="flex items-center gap-0.5 text-minima"><IconFlame size={20} /><span className="text-2xl font-black tabular">{st}</span></div>
@@ -232,6 +233,7 @@ export default function Today() {
           </Card>
         </Link>
 
+        <HolidaysCard marks={marks} today={today} goal={settings.weeklyGoal || 3} />
         <WeighInCard today={today} heightCm={settings.heightCm} />
         <SuppTodayCard />
         </div>
