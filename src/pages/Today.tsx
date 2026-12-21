@@ -23,6 +23,7 @@ import { SeasonTodayCard, useRecovery, useSeason } from './SeasonPage';
 import { LevelUpOverlay, PlayerCard } from '../components/Game';
 import { CoachCard } from '../components/Characters';
 import { SuppTodayCard } from '../components/Supplements';
+import { LegsIdleCard, WeighInCard } from '../components/BodyChecks';
 import RankBadge from '../components/RankBadge';
 import { levelName } from '../lib/rank';
 import { useRanks } from './RankPage';
@@ -206,6 +207,8 @@ export default function Today() {
           </button>
         )}
 
+        {!open && !doneToday.length && <LegsIdleCard data={data} today={today} onStart={tryStart} />}
+
         {/* Settimana */}
         <Link to="/scheda" className="block">
           <Card>
@@ -229,6 +232,7 @@ export default function Today() {
           </Card>
         </Link>
 
+        <WeighInCard today={today} heightCm={settings.heightCm} />
         <SuppTodayCard />
         </div>
 
