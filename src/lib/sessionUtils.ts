@@ -1,8 +1,8 @@
-import { db, type DayMark, type Match, type Exercise, type ExerciseLog, type Session, type SessionKind, type Target, type TemplateRow } from '../db';
+import { db, type DayMark, type Match, type Exercise, type ExerciseLog, type Session, type SessionKind, type Target, type Template, type TemplateRow } from '../db';
 import { suggestTarget, type RowLike } from './progression';
 import { getSettings, type AppSettings } from './settings';
 import { plateTotals } from './plates';
-import { BASE_CALF_PER_WEEK, ATHLETIC_WEEKS, athleticOn, athleticSoon, athleticWeek, baseCalfDone, baseCalfRows, calfPhase, notYet, rowsForDay } from './athleticPlan';
+import { BASE_CALF_PER_WEEK, ATHLETIC_WEEKS, athleticOn, athleticSoon, athleticWeek, baseCalfDone, baseCalfRows, calfPhase, notYet, rowsForDay, todayRows } from './athleticPlan';
 import { createRun, nextRunWeek, runOptsFor, stridesOk } from './run';
 import { CALF_KEYS, calfTarget, currentLight, runGates } from './calf';
 import { defaultCheck, footballContext, type SessionCheck } from './readiness';
@@ -115,6 +115,23 @@ export async function createCalfSession(date: string): Promise<number> {
   });
 }
 
+/** Prima del piano nuovo: resta la scheda di prima, con la fase base del polpaccio due volte a settimana e senza salti. */
+function soonRows(rows: TemplateRow[], all: Exercise[], settings: AppSettings, history: Session[], date: string, football: ReturnType<typeof footballAt>, skipLegs = false): TemplateRow[] {
+  const byId = new Map(all.map((e) => [e.id!, e]));
+  const kept = rows.filter((r) => { const e = byId.get(r.exerciseId); return !e || !notYet(e); });
+  if (currentLight(settings.calf, date) === 'red' || baseCalfDone(history, date) >= BASE_CALF_PER_WEEK) return kept;
+  return [...kept, ...baseCalfRows(all, football.trainingTomorrow || football.matchIn !== null || skipLegs)];
+}
+
+/** Gli esercizi che la seduta avrà davvero in quel giorno: Oggi e Scheda mostrano questi, non il modello grezzo. */
+export function plannedRows(data: { settings: AppSettings; sessions: Session[]; matches: Match[]; marks: DayMark[]; exercises: Exercise[]; templates: Template[] }, kind: SessionKind, date: string): TemplateRow[] {
+  const rows = data.templates.find((t) => t.code === kind)?.rows ?? [];
+  if (kind === 'MIN') return rows;
+  if (athleticOn(data.settings, date)) return todayRows(data, kind, date);
+  if (!athleticSoon(data.settings, date)) return rows;
+  return soonRows(rows, data.exercises, data.settings, data.sessions, date, footballAt(date, data.settings, data.matches, data.marks, data.sessions));
+}
+
 /** Crea una nuova seduta (in corso o passata) dal modello. check = risposte del controllo prima della seduta. */
 export async function createSession(kind: SessionKind, date: string, opts: { past?: boolean; skipLegs?: boolean; check?: SessionCheck } = {}): Promise<number> {
   const history = await sessionHistory();
@@ -139,10 +156,7 @@ export async function createSession(kind: SessionKind, date: string, opts: { pas
     if (check) {
       rows = rowsForDay(rows, all, { week: athleticWeek(start, date), phase: calfPhase(settings.calf, start, date), jump: check.calf === 'green' && runGates(settings.calf, history, start, date).jump, check });
     } else if (athleticSoon(settings, date) && kind !== 'MIN' && !opts.past) {
-      // feste: resta la scheda di prima, con la fase base del polpaccio due volte a settimana e senza salti
-      rows = rows.filter((r) => { const e = byId.get(r.exerciseId); return !e || !notYet(e); });
-      const light = football.trainingTomorrow || football.matchIn !== null;
-      if (currentLight(settings.calf, date) !== 'red' && baseCalfDone(history, date) < BASE_CALF_PER_WEEK) rows = [...rows, ...baseCalfRows(all, light || !!opts.skipLegs)];
+      rows = soonRows(rows, all, settings, history, date, football, opts.skipLegs);
     }
     for (const row of rows) {
       const ex = byId.get(row.exerciseId);

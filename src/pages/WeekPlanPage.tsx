@@ -7,15 +7,15 @@ import { setSetting } from '../lib/settings';
 import { KIND_LABEL, type SessionKind } from '../db';
 import { useData } from '../lib/useData';
 import { addDays, dayName, fmtDate, mondayOf, todayISO } from '../lib/dates';
-import { estimateMin, nextKindOf, weekPlan } from '../lib/week';
+import { estimateMin, nextKindOf, nextPlanned, weekPlan } from '../lib/week';
 import { legWarningFor, matchTime } from '../lib/football';
-import { createSession } from '../lib/sessionUtils';
-import { ATHLETIC_PLAN, ATHLETIC_WEEKS, athleticOn, athleticWeek, todayRows } from '../lib/athleticPlan';
+import { createSession, plannedRows } from '../lib/sessionUtils';
+import { ATHLETIC_PLAN, ATHLETIC_WEEKS, athleticOn, athleticWeek } from '../lib/athleticPlan';
 import ReadySheet from '../components/ReadySheet';
 import { RunPreview } from '../components/AthleticCard';
 import { nextRunWeek, runMinutes, runOptsFor, runSteps } from '../lib/run';
 import { PLAN } from '../lib/hypertrophyPlan';
-import WeekStrip from '../components/WeekStrip';
+import { PlanCard } from '../components/PlanCard';
 import ExerciseGuide from '../components/ExerciseGuide';
 import { IconChevron, IconPlay } from '../components/icons';
 
@@ -32,13 +32,15 @@ export default function WeekPlanPage() {
   const today = todayISO();
   const monday = mondayOf(today);
   const days = weekPlan(data.sessions, data.marks, data.matches, data.settings, monday, today);
-  const next = nextKindOf(data.sessions);
+  // la stessa seduta che propone Oggi: quella in calendario, non quella che segue l'ultima fatta
+  const upcoming = nextPlanned(data.sessions, data.marks, data.matches, data.settings, today);
+  const next = upcoming?.kind ?? nextKindOf(data.sessions);
   const shown = kind ?? next;
   const tpl = data.templates.find((t) => t.code === shown);
   const ath = athleticOn(data.settings, today);
   const isRun = ath && shown === 'C';
   const easyB = ath && shown === 'B' && athleticWeek(data.settings.athletic!.start, today) === ATHLETIC_WEEKS;
-  const rows = ath && shown !== 'MIN' && shown !== 'C' ? todayRows(data, shown, days.find((d) => d.planned === shown)?.date ?? monday) : tpl?.rows ?? [];
+  const rows = isRun ? [] : plannedRows(data, shown, days.find((d) => d.planned === shown && d.date >= today)?.date ?? today);
   const focus = (ath ? ATHLETIC_PLAN : PLAN).find((p) => p.code === shown)?.focus;
   const open = data.sessions.find((s) => s.status === 'in_progress');
   const sel = days.find((d) => d.date === day) ?? null;
@@ -60,12 +62,12 @@ export default function WeekPlanPage() {
     <div className="pb-nav">
       <Header title="Scheda" />
       <div className="p-4 space-y-3">
+        <PlanCard data={data} today={today} />
         <Card>
           <div className="flex justify-between items-baseline mb-3">
             <h2 className="font-bold">Questa settimana</h2>
             <span className="text-xs text-muted">{fmtDate(monday)} – {fmtDate(addDays(monday, 6))}</span>
           </div>
-          <div className="wide:hidden"><WeekStrip days={days} today={today} /></div>
           {/* iPad in orizzontale: la settimana su 7 colonne con gli esercizi di ogni giorno */}
           <div className="hidden wide:grid grid-cols-7 gap-2">
             {days.map((d) => {
@@ -85,7 +87,7 @@ export default function WeekPlanPage() {
                   {d.holiday && <span className="text-xs">🎄 {d.holiday}</span>}
                   {t && (
                     <ul className="mt-1 space-y-1 text-[11px] leading-tight text-muted">
-                      {(ath && k && k !== 'MIN' && k !== 'C' && !d.done.length ? todayRows(data, k, d.date) : t.rows).map((r, i) => <li key={i}>{data.exById.get(r.exerciseId)?.name ?? '—'}</li>)}
+                      {(k && !d.done.length ? plannedRows(data, k, d.date) : t.rows).map((r, i) => <li key={i}>{data.exById.get(r.exerciseId)?.name ?? '—'}</li>)}
                     </ul>
                   )}
                   {!d.done.length && !d.planned && !d.suggested && !d.training && !d.match && !d.skipped && <span className="text-xs text-muted/60">riposo</span>}
@@ -93,13 +95,13 @@ export default function WeekPlanPage() {
               );
             })}
           </div>
-          <div className="mt-3 divide-y divide-line wide:hidden">
+          <div className="divide-y divide-line wide:hidden">
             {days.map((d) => (
               <button key={d.date} onClick={() => setDay(d.date)} className={`w-full flex items-center gap-3 py-2 text-sm text-left active:bg-surface2 ${d.date < today && !d.done.length ? 'opacity-50' : ''}`}>
                 <span className={`w-20 shrink-0 capitalize ${d.date === today ? 'text-accent font-bold' : 'text-muted'}`}>{d.date === today ? 'oggi' : dayName(d.date)}</span>
                 <span className="flex-1 flex flex-wrap gap-1.5 min-h-[26px] items-center">
                   {d.done.map((s) => <span key={s.id} className="px-2 py-0.5 rounded-full bg-accent text-black font-semibold">✓ {sessionTitle(s, KIND_LABEL[s.kind])}</span>)}
-                  {!d.done.length && d.planned && <span className="px-2 py-0.5 rounded-full border border-accent/60 text-accent">{d.planned === 'gym' ? 'Palestra' : KIND_LABEL[d.planned]}{d.extra ? ' · extra' : ''}</span>}
+                  {!d.done.length && d.planned && <span className="px-2 py-0.5 rounded-full border border-accent/60 text-accent">{d.planned === 'gym' ? 'Palestra' : KIND_LABEL[d.planned]}{d.extra ? ' · extra' : ''}{d.date < today ? ' · non fatta' : ''}</span>}
                   {!d.done.length && !d.planned && d.suggested && <span className={`px-2 py-0.5 rounded-full border ${d.legsOk ? 'border-accent/60 text-accent' : 'border-minima/60 text-minima'}`}>{d.legsOk ? 'Palestra consigliata' : 'Solo parte alta'}</span>}
                   {d.training && <span className="px-2 py-0.5 rounded-full bg-surface2">⚽ Allenamento</span>}
                   {d.match && <span className="px-2 py-0.5 rounded-full bg-surface2">🏟️ Partita {d.match.time}</span>}
@@ -119,7 +121,7 @@ export default function WeekPlanPage() {
             <button key={k} onClick={() => setKind(k)}
               className={`flex-1 h-12 rounded-2xl font-black transition active:scale-95 ${k === shown ? 'bg-accent text-black' : 'bg-surface2 border border-line text-muted'}`}>
               {k === 'MIN' ? 'Minima' : k}
-              {k === next && <span className="block text-[9px] font-normal -mt-1">prossima</span>}
+              {k === next && <span className="block text-[9px] font-normal -mt-1">{upcoming?.date === today ? 'oggi' : 'prossima'}</span>}
             </button>
           ))}
         </div>

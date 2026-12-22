@@ -1,6 +1,6 @@
 import type { DayMark, Match, Session, SessionKind } from '../db';
 import type { AppSettings } from './settings';
-import { addDays, weekDays, weekdayMon } from './dates';
+import { addDays, mondayOf, weekDays, weekdayMon } from './dates';
 import { suggestWeek, trainingDates } from './football';
 import { PLAN_ID } from './hypertrophyPlan';
 import { athleticDays, athleticOn } from './athleticPlan';
@@ -56,6 +56,15 @@ export function weekPlan(sessions: Session[], marks: DayMark[], matches: Match[]
       holiday: marks.find((m) => m.date === date && m.type === 'holiday')?.reason || (marks.some((m) => m.date === date && m.type === 'holiday') ? 'Festa' : null),
     };
   });
+}
+
+/** Prossimo giorno con una seduta A, B, C o minima in programma, da `from` in poi (due settimane). */
+export function nextPlanned(sessions: Session[], marks: DayMark[], matches: Match[], settings: AppSettings, from: string): { date: string; kind: SessionKind } | null {
+  const monday = mondayOf(from);
+  for (const m of [monday, addDays(monday, 7)])
+    for (const d of weekPlan(sessions, marks, matches, settings, m, from))
+      if (d.date >= from && !d.done.length && !d.skipped && !d.sick && !d.holiday && d.planned && d.planned !== 'gym') return { date: d.date, kind: d.planned };
+  return null;
 }
 
 /** Stima della durata: serie × (circa 40" di lavoro + recupero), arrotondata a 5 minuti. */

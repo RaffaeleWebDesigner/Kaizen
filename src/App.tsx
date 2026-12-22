@@ -36,6 +36,7 @@ import RankPage from './pages/RankPage';
 import NoticeHost from './components/NoticeHost';
 import AccountPage from './pages/AccountPage';
 import SeasonPage from './pages/SeasonPage';
+import MotivationPage from './pages/MotivationPage';
 import CalfPage from './pages/CalfPage';
 import SupplementsPage from './pages/SupplementsPage';
 
@@ -73,6 +74,7 @@ export default function App() {
           <Route path="/account" element={<AccountPage />} />
           <Route path="/scheda" element={<WeekPlanPage />} />
           <Route path="/suoni" element={<SoundsPage />} />
+          <Route path="/livello" element={<MotivationPage />} />
           <Route path="/stagione" element={<SeasonPage />} />
           <Route path="/modelli" element={<TemplatesPage />} />
           <Route path="/modelli/:code" element={<TemplateEdit />} />

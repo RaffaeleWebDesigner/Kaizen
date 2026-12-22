@@ -41,8 +41,8 @@ export const COMEBACK_TEXT = {
   easy: 'Prossimo passo: 20 minuti di corsa facile. Il giorno dopo segna come va.',
 };
 
-/** In Oggi: come sta il polpaccio dopo corsa, partita o gambe, e il confronto tra le gambe quando tocca. */
-export function CalfTodayCard({ data, today }: { data: AppData; today: string }) {
+/** Polpaccio oggi: alert = c'è da stare attenti, ask = va chiesto come sta, due = tocca il confronto tra le gambe. */
+export function calfToday(data: AppData, today: string) {
   const { settings, sessions, matches, marks } = data;
   const a = settings.athletic;
   if (!a || a.off) return null;
@@ -53,8 +53,14 @@ export function CalfTodayCard({ data, today }: { data: AppData; today: string })
   const now = currentLight(settings.calf, today);
   const back = comeback(settings.calf, sessions, today);
   const ask = !lightOn(settings.calf, today) && (played || (now !== null && now !== 'green'));
-  const due = testDue(settings.calf, a.start, today);
-  if (!ask && !due && !back && now !== 'yellow') return null;
+  return { now, back, ask, alert: !!back || now === 'red' || now === 'yellow', due: testDue(settings.calf, a.start, today) };
+}
+
+/** In Oggi: come sta il polpaccio dopo corsa, partita o gambe, e cosa evitare se è giallo o rosso. */
+export function CalfTodayCard({ data, today }: { data: AppData; today: string }) {
+  const c = calfToday(data, today);
+  if (!c || (!c.ask && !c.alert)) return null;
+  const { now, back, ask } = c;
   return (
     <Card className={now === 'red' || back ? 'border-danger/60' : now === 'yellow' ? 'border-minima/60' : ''}>
       <Link to="/polpaccio" className="flex justify-between items-center gap-2 mb-1">
@@ -63,7 +69,6 @@ export function CalfTodayCard({ data, today }: { data: AppData; today: string })
       {back && <p className="text-sm mb-2">{COMEBACK_TEXT[back]}</p>}
       {!back && now === 'yellow' && <p className="text-sm mb-2">È giallo: niente sprint, salti e aumenti. A calcio solo se dopo un riscaldamento lungo torna a posto.</p>}
       {ask && <><p className="text-sm text-muted mb-2">Come sta oggi?</p><CalfAsk date={today} value={null} /></>}
-      {!ask && !back && due && now !== 'yellow' && <p className="text-sm text-muted">Da fare: il confronto tra le gambe, da riposato. Bastano due minuti.</p>}
     </Card>
   );
 }

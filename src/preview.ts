@@ -23,7 +23,7 @@ export async function seedPreview(): Promise<void> {
   const plan: [number, 'A' | 'B' | 'C' | 'MIN'][] = [[-21, 'A'], [-20, 'B'], [-15, 'C'], [-14, 'A'], [-13, 'B'], [-8, 'C'], [-7, 'A'], [-6, 'MIN'], [-1, 'C']];
   for (const [d, kind] of plan) {
     const date = addDays(monday, d);
-    if (date >= today || (d === -1 && !location.search.includes('prima'))) continue;
+    if (date >= today || (d === -1 && location.search.includes('dopo'))) continue;
     const id = await createSession(kind, date, { past: true });
     const s = await db.sessions.get(id);
     if (!s) continue;
@@ -32,8 +32,8 @@ export async function seedPreview(): Promise<void> {
       exercises: s.exercises.map((e) => ({ ...e, sets: e.sets.map((x) => ({ ...x, done: true })) })),
     });
   }
-  // piano forza e corsa: nell'anteprima è già alla seconda settimana (?prima = come sarà fino al 10 gennaio)
-  if (!location.search.includes('prima')) {
+  // piano forza e corsa: con ?dopo l'anteprima è già alla seconda settimana, altrimenti è com'è fino al 10 gennaio
+  if (location.search.includes('dopo')) {
     await setSetting('athletic', { start: addDays(monday, -7) });
     await ensureAthletic(today);
     await setSetting('calf', { visit: addDays(monday, -30), lights: [-28, -17, -11, -10, -7, -4, -1].map((d) => ({ date: addDays(monday, d), light: 'green' as const })), tests: [{ date: addDays(monday, -9), left: 12, right: 14 }] });
@@ -59,7 +59,5 @@ export async function seedPreview(): Promise<void> {
     await db.settings.put({ key: `supp:${date}`, value: { creatine: [8, 13, 20].slice(0, pills).map(at), protein: [{ g: 22, at: at(10), shake: true }, { g: 30, at: at(13) }, { g: 35, at: at(20) }].slice(0, i % 3 === 0 ? 2 : 3) } });
   }
   await db.settings.put({ key: `supp:${today}`, value: { creatine: [new Date(`${today}T08:10`).getTime()], protein: [{ g: 22, at: new Date(`${today}T08:15`).getTime(), shake: true }, { g: 20, at: new Date(`${today}T11:00`).getTime() }] } });
-  // la prima apertura mostra la festa del livello
-  try { localStorage.setItem('kz-level-seen', '1'); } catch { /* niente */ }
   await db.settings.put({ key: 'previewSeeded', value: true });
 }

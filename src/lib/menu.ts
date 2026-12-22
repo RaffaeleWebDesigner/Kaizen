@@ -36,6 +36,7 @@ export const MENU: MenuGroup[] = [
   {
     title: 'Stagione e motivazione',
     items: [
+      { to: '/livello', icon: '⭐', title: 'Livello e barattolo', text: 'Livello, sedute totali, successi, medaglie e Sergente', words: 'sergente coach cookie jar xp medaglie contatore' },
       { to: '/stagione', icon: '🏆', title: 'Stagione', text: 'Missioni, boss e punti delle 12 settimane', words: 'boss livello punti gioco' },
       { to: '/sfide', icon: '🔥', title: 'Sfide', text: 'Le sfide Goggins', words: 'goggins sfida' },
       { to: '/obiettivi', icon: '🎯', title: 'Obiettivi', text: 'Obiettivi a tappe e ricompense', words: 'traguardi ricompense' },

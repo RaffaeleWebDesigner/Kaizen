@@ -37,7 +37,7 @@ export const HUBS = [
 
 const EXTRA: Record<string, string> = {
   '/altro': 'tu', '/esercizi': 'scheda', '/saltate': 'progressi', '/account': 'tu', '/promemoria': 'tu', '/dati': 'tu',
-  '/impostazioni': 'tu', '/attrezzatura': 'tu', '/lettera': 'tu', '/suoni': 'tu', '/integratori': 'tu', '/polpaccio': 'scheda',
+  '/impostazioni': 'tu', '/attrezzatura': 'tu', '/lettera': 'tu', '/suoni': 'tu', '/integratori': 'tu', '/polpaccio': 'scheda', '/livello': 'gioco',
 };
 
 export function hubOf(path: string): string {

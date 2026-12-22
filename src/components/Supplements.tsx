@@ -6,7 +6,7 @@ import { IconChevron } from './icons';
 import { db } from '../db';
 import { todayISO } from '../lib/dates';
 import {
-  addCreatine, addProtein, creatineStreak, EMPTY_SUPP_DAY, latestWeight, proteinPlan, proteinTotal, removeCreatine, removeProtein, scoopProtein, mealsEstimate, powderPlan,
+  addCreatine, addProtein, EMPTY_SUPP_DAY, latestWeight, proteinPlan, proteinTotal, removeCreatine, removeProtein, scoopProtein,
   useNutritionPrefs, useSuppDays, type NutritionPrefs, type SuppDay,
 } from '../lib/supplements';
 
@@ -101,7 +101,7 @@ export function ProteinBar({ total, min, target, max }: { total: number; min: nu
   );
 }
 
-/** Card in Oggi: creatina a tocchi e proteine del giorno. */
+/** In Oggi: creatina e proteine su due righe. Shake, fascia giusta e giorni di fila sono nella pagina Proteine e creatina. */
 export function SuppTodayCard() {
   const today = todayISO();
   const prefs = useNutritionPrefs();
@@ -112,42 +112,16 @@ export function SuppTodayCard() {
   const day = days.get(today) ?? EMPTY_SUPP_DAY;
   const w = latestWeight(measures);
   const plan = w ? proteinPlan(w.kg, prefs.proteinPerKg) : null;
-  const total = proteinTotal(day);
-  const powder = plan && w ? powderPlan(plan.target, mealsEstimate(days, today, w.kg, prefs.mealsG), prefs) : null;
-  const shakes = day.protein.filter((p) => p.shake).length;
-  const streak = creatineStreak(days, today, prefs.creatineDaily);
-  const full = day.creatine.length >= prefs.creatineDaily;
   return (
     <Card>
-      <Link to="/integratori" className="flex items-center justify-between mb-2">
-        <span className="text-xs uppercase tracking-wide text-muted">Proteine e creatina</span>
-        <span className="text-xs text-muted flex items-center">Dettagli <IconChevron size={14} /></span>
-      </Link>
       <div className="flex items-center gap-3">
-        <div className="flex-1 min-w-0">
-          <div className="font-bold leading-tight">💊 Creatina <span className={`tabular ${full ? 'text-accent' : 'text-muted'}`}>{day.creatine.length}/{prefs.creatineDaily}</span></div>
-          <div className="text-[11px] text-muted">{streak > 0 ? `${streak} ${streak === 1 ? 'giorno' : 'giorni'} di fila` : 'tocca una compressa quando la prendi'}</div>
-        </div>
+        <Link to="/integratori" className="flex-1 min-w-0 font-semibold min-h-[44px] flex items-center gap-1">Creatina <span className="text-muted tabular font-normal">{day.creatine.length} di {prefs.creatineDaily}</span></Link>
         <CreatineRow date={today} day={day} prefs={prefs} />
       </div>
-      <div className="border-t border-line my-3" />
-      <div className="flex items-end justify-between gap-2 mb-1.5">
-        <div>
-          <div className="font-bold leading-tight">🥩 Proteine <span className="tabular" style={{ color: PROTEIN_COLOR }}>{total} g</span>{plan && <span className="text-muted font-normal text-sm"> / {plan.target} g</span>}</div>
-          <div className="text-[11px] text-muted">
-            {plan ? (total >= plan.min ? (total >= plan.target ? 'Obiettivo di oggi raggiunto' : 'Sei nella fascia giusta') : `Ne mancano ${plan.target - total} g · ~${plan.perMeal} g a pasto`) : 'Registra il peso in Corpo per il calcolo'}
-          </div>
-        </div>
+      <div className="flex items-center gap-3 mt-1">
+        <Link to="/integratori" className="flex-1 min-w-0 font-semibold min-h-[44px] flex items-center gap-1">Proteine <span className="text-muted tabular font-normal">{proteinTotal(day)}{plan ? ` di ${plan.target}` : ''} g</span><IconChevron size={14} className="text-muted" /></Link>
         <Button className="shrink-0 !min-h-[44px] text-sm font-semibold" onClick={() => setSheet(true)}>+ Aggiungi</Button>
       </div>
-      {plan && <ProteinBar total={total} min={plan.min} target={plan.target} max={plan.max} />}
-      {powder && powder.scoops > 0 && (
-        <button className="mt-2.5 w-full flex items-center gap-2 text-sm text-left min-h-[40px]" onClick={() => addProtein(today, today, scoopProtein(prefs), true).then(() => toast(`Shake segnato: +${scoopProtein(prefs)} g`))}>
-          <span aria-hidden>🥤</span>
-          <span className="flex-1 text-muted">Shake <b className="text-ink tabular">{shakes}/{powder.shakes}</b> · {powder.powderG} g di polvere al giorno</span>
-          <span className="font-semibold" style={{ color: PROTEIN_COLOR }}>+ Shake</span>
-        </button>
-      )}
       <ProteinSheet date={today} open={sheet} onClose={() => setSheet(false)} prefs={prefs} />
     </Card>
   );
