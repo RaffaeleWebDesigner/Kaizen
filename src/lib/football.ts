@@ -57,8 +57,11 @@ export function templateLegSets(rows: TemplateRow[], exById: Map<number, Exercis
   return legSets(rows.map((r) => ({ group: exById.get(r.exerciseId)?.group ?? '', sets: r.sets })));
 }
 
+/** Il rinforzo lento del polpaccio non è una seduta di gambe pesanti. */
+const CALF_WORK = /^(soleo|calf isometrico|calf raise (a due|lento))/i;
+
 export function logLegSets(logs: ExerciseLog[]): number {
-  return legSets(logs.filter((l) => !l.stopped).map((l) => ({ group: l.group, sets: l.sets.length })));
+  return legSets(logs.filter((l) => !l.stopped && !CALF_WORK.test(l.name ?? '')).map((l) => ({ group: l.group, sets: l.sets.length })));
 }
 
 /**

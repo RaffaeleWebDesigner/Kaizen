@@ -40,7 +40,7 @@ describe('obiettivi di velocità', () => {
   });
 
   it('chiede i numeri giusti per ogni corsa', () => {
-    expect([0, 1, 2, 8, 9].map((w) => watchFields(newRun(w)))).toEqual(['easy', 'sprint', 'reps', 'sprint', 'short']);
+    expect([0, 1, 2, 8, 9].map((w) => watchFields(newRun(w)))).toEqual([['easy'], [], ['reps'], ['sprint'], ['short']]);
     expect(targetFor('sprint', 4.6)).toBe(4.46);
   });
 

@@ -47,7 +47,7 @@ describe('piano forza e corsa', () => {
     await ensureAthletic(mon);
     const A = await tpl('A');
     expect(A.rows).toHaveLength(ATHLETIC_PLAN[0].rows.length);
-    expect((await tpl('B')).rows).toHaveLength(10);
+    expect((await tpl('B')).rows).toHaveLength(11);
     expect((await tpl('C')).rows).toHaveLength(0);
     expect(await db.settings.get('planApplied')).toEqual(applied); // la Stagione resta la stessa
     expect(await db.sessions.toArray()).toEqual(sessions); // storico intatto
@@ -110,7 +110,7 @@ describe('piano forza e corsa', () => {
     expect(s.exercises).toEqual([]);
     let run = s.run!;
     while (run.idx < run.steps.length) run = stepDone(run, 0);
-    await db.sessions.update(id, { status: 'done', endedAt: 1, run: { ...run, meters: 800 } });
+    await db.sessions.update(id, { status: 'done', endedAt: 1, run: { ...run, meters: 800 } }); // metri scritti a mano
     const all = await db.sessions.toArray();
     const st = await getSettings();
     expect(weekStats(all, [], st.startDate, addDays(mon, 6)).pop()!.done).toBe(1);
@@ -126,6 +126,7 @@ describe('piano forza e corsa', () => {
     const st = await getSettings();
     const w = weekPlan([], [], [M(addDays(mon, 5))], st, mon, mon);
     expect(w.map((d) => d.planned)).toEqual(['C', 'A', null, 'B', null, null, null]);
+    expect(weekPlan([], [], [], st, mon, mon).map((d) => d.planned)).toEqual(['A', null, null, 'B', null, 'C', null]);
     // la settimana prima resta quella vecchia
     expect(weekPlan([], [], [], st, addDays(mon, -7), mon).map((d) => d.planned)).toEqual(['A', 'B', null, null, null, null, 'C']);
   });
@@ -134,7 +135,10 @@ describe('piano forza e corsa', () => {
 describe('giorni e partite', () => {
   const kinds = (matches: Match[]) => { const r = athleticDays(mon, matches, wed(mon)); return Array.from({ length: 7 }, (_, i) => r[addDays(mon, i)] ?? '-').join(''); };
   it('come nella tabella del piano', () => {
-    expect(kinds([])).toBe('AB----C');
+    expect(kinds([])).toBe('A--B-C-');
+    expect(kinds([M(addDays(mon, 7))])).toBe('A--BC--'); // partita il lunedì dopo: la C passa a venerdì
+    expect(kinds([M(addDays(mon, -2)), M(addDays(mon, 5))])).toBe('A--B---'); // secondo sabato di fila
+    expect(kinds([M(addDays(mon, -9)), M(addDays(mon, -2)), M(addDays(mon, 5))])).toBe('CA-B---');
     expect(kinds([M(addDays(mon, 4))])).toBe('AB----C');
     expect(kinds([M(addDays(mon, 5))])).toBe('CA-B---');
     expect(kinds([M(mon)])).toBe('---CAB-');
@@ -156,7 +160,7 @@ describe('corse', () => {
       const steps = runSteps(w);
       expect(runMinutes(steps), `settimana ${w}`).toBeGreaterThanOrEqual(25);
       expect(runMinutes(steps), `settimana ${w}`).toBeLessThanOrEqual(55);
-      expect(runSteps(w, true).some((s) => s.kind === 'sprint' || s.kind === 'test')).toBe(false);
+      expect(runSteps(w, { bike: true }).some((s) => s.kind === 'sprint' || s.kind === 'test')).toBe(false);
     }
     expect(runMinutes(easySteps())).toBe(25);
   });

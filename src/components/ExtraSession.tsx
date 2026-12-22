@@ -9,7 +9,7 @@ import {
 import { GUIDE } from '../lib/exerciseGuide';
 
 const TYPES: ExtraType[] = ['pre_allenamento', 'post_allenamento', 'pre_partita', 'post_partita'];
-const ICON: Record<ExtraType, string> = { pre_allenamento: '⏱️', post_allenamento: '🔁', pre_partita: '⚽', post_partita: '🧊' };
+const ICON: Record<ExtraType, string> = { pre_allenamento: '⏱️', post_allenamento: '🔁', pre_partita: '⚽', post_partita: '🧊', polpaccio: '🦵' };
 
 export const LEVEL_TAG: Record<Level, { label: string; cls: string }> = {
   normale: { label: 'normale', cls: 'bg-accent/15 text-accent' },

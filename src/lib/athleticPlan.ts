@@ -1,11 +1,14 @@
-import { db, type Exercise, type Match, type Session, type SessionKind, type Template, type TemplateRow } from '../db';
-import { addDays, diffDays, weekDays } from './dates';
+import { db, type DayMark, type Exercise, type Match, type Session, type SessionKind, type Template, type TemplateRow } from '../db';
+import { addDays, diffDays, mondayOf, weekDays } from './dates';
 import { findExercise } from './exerciseGuide';
 import { PLAN_ID, guideEntry, planExerciseIds, type PlanRow } from './hypertrophyPlan';
 import type { AppSettings } from './settings';
+import { CALF_KEYS, LIGHT_ISO, calfRows, phaseToday, runGates, type CalfSetting, type Phase } from './calf';
+import { defaultCheck, footballContext, type SessionCheck } from './readiness';
+import { trainingDates } from './football';
 
 /**
- * Piano "Forza e corsa" (22/12/2026, approvato da Raffa): esterno di centrocampo, asciutto, forza pura sopra e sotto, più fiato.
+ * Piano "Forza e corsa" (22/12/2026, versione 3 del programma): esterno di centrocampo, asciutto, forza pura sopra e sotto, più fiato.
  * A = gambe pesanti, petto e schiena. B = parte alta da contrasto. C = corsa (sprint e ripetute) al posto della seduta C di palestra.
  * 12 settimane da ATHLETIC_START. Prima di quella data i modelli restano quelli di adesso.
  * La scheda di prima viene salvata e si può rimettere: storico, carichi, serie e Stagione non si toccano.
@@ -24,18 +27,20 @@ export interface AthleticSetting {
 
 export const ATHLETIC_PLAN: { code: 'A' | 'B' | 'C'; name: string; focus: string; rows: PlanRow[] }[] = [
   {
-    code: 'A', name: 'Seduta A · gambe pesanti, petto e schiena', focus: 'Forza pura: alterna panca e rematore, una serie per uno',
+    code: 'A', name: 'Seduta A · gambe pesanti, petto e schiena', focus: 'Forza pura: alterna panca e rematore, poi Nordic e calf raise',
     rows: [
-      ['squat_jump', 3, 4, 5, 0, 90],
+      ['squat_jump', 3, 4, 5, 0, 90], // solo quando il polpaccio passa i controlli,
       ['bulgaro', 4, 4, 6, 6, 150],
       ['rdl_bil', 3, 5, 6, 20, 150],
       ['panca_piana_man', 4, 4, 6, 14, 90],
       ['rem_incl', 4, 6, 8, 10, 90],
-      ['nordic', 2, 3, 6, 0, 120],
+      ['nordic', 2, 3, 6, 0, 60],
+      ['calf_due', 2, 12, 15, 0, 60],
+      ['soleo', 2, 10, 12, 4, 60],
     ],
   },
   {
-    code: 'B', name: 'Seduta B · parte alta da contrasto', focus: 'Forza pura: alterna trazioni e shoulder press, poi curl e French press',
+    code: 'B', name: 'Seduta B · parte alta da contrasto', focus: 'Forza pura: alterna trazioni e shoulder press, Pallof e calf, curl e French press',
     rows: [
       ['trazioni', 4, 4, 6, 0, 90],
       ['shoulder', 4, 4, 6, 8, 90],
@@ -43,7 +48,8 @@ export const ATHLETIC_PLAN: { code: 'A' | 'B' | 'C'; name: string; focus: string
       ['pulley', 3, 6, 8, 60, 120],
       ['hipthrust', 3, 5, 6, 30, 120],
       ['copenhagen', 2, 15, 30, 0, 60],
-      ['pallof', 2, 10, 12, 15, 60],
+      ['pallof', 2, 10, 12, 15, 30],
+      ['calf_iso', 2, 30, 40, 0, 30],
       ['alzate', 3, 12, 20, 3, 60],
       ['curl_cavo', 2, 10, 15, 15, 45],
       ['french_cavo', 2, 10, 20, 15, 45],
@@ -72,14 +78,87 @@ export const athleticWeek = (start: string, date: string) => Math.floor(diffDays
 /** Righe pesanti: nelle prime 4 settimane si fanno a 6-8 ripetizioni per abituare tendini e tecnica. */
 const HEAVY = new Set(['bulgaro', 'rdl_bil', 'panca_piana_man', 'trazioni', 'shoulder', 'hipthrust']);
 
-/** Riga del modello adattata alla settimana: fascia 6-8 all'inizio e una serie in meno nello scarico. */
-export function rowForWeek(row: TemplateRow, ex: Pick<Exercise, 'name'>, week: number): TemplateRow {
-  let r = row;
-  const heavy = [...HEAVY].some((k) => findExercise([ex], guideEntry(k)));
-  if (week <= 4 && heavy && r.repMax <= 6) r = { ...r, repMin: 6, repMax: 8 };
-  if (DELOAD_WEEKS.includes(week)) r = { ...r, sets: Math.max(1, r.sets - 1) };
-  return r;
+const PLAN_KEYS = [...new Set(ATHLETIC_PLAN.flatMap((p) => p.rows.map(([k]) => k)))];
+const keyOf = (ex: Pick<Exercise, 'name'>) => PLAN_KEYS.find((k) => findExercise([ex], guideEntry(k)));
+
+/** Serie delle versioni ridotte: 0 = l'esercizio salta. Quelli che mancano (aggiunti a mano) restano. */
+const REDUCED: Record<string, number> = {
+  squat_jump: 0, bulgaro: 2, rdl_bil: 2, panca_piana_man: 3, rem_incl: 3, nordic: 0, calf_due: 0, soleo: 0,
+  trazioni: 3, shoulder: 3, dip: 2, pulley: 2, hipthrust: 0, copenhagen: 0, pallof: 1, calf_iso: 2, alzate: 2, curl_cavo: 1, french_cavo: 1,
+};
+const NO_HEAVY: Record<string, number> = { squat_jump: 0, bulgaro: 0, rdl_bil: 0, nordic: 0, calf_due: 0, soleo: 0 };
+
+export interface DayPlan { week: number; phase: Phase; jump: boolean; check: Pick<SessionCheck, 'variant' | 'hip' | 'copen' | 'calfLight'> }
+
+/**
+ * Righe di A e B adattate al giorno: settimana (fascia 6-8 all'inizio, una serie in meno nello scarico),
+ * fase del polpaccio, controlli per i salti e versione scelta prima della seduta.
+ */
+export function rowsForDay(rows: TemplateRow[], exercises: Exercise[], d: DayPlan): TemplateRow[] {
+  const byId = new Map(exercises.map((e) => [e.id!, e]));
+  const calfId = (key: string) => findExercise(exercises, guideEntry(key))?.id;
+  const { variant, hip, copen, calfLight } = d.check;
+  const deload = DELOAD_WEEKS.includes(d.week);
+  const calf = calfRows(d.phase);
+  const out: TemplateRow[] = [];
+  const add = ([key, sets, repMin, repMax, startLoad, restSec]: PlanRow, same?: TemplateRow) => {
+    const id = calfId(key);
+    if (!id) return;
+    // serie e recupero cambiati a mano nel modello restano, se l'esercizio è lo stesso
+    const n = same && same.exerciseId === id ? same.sets : sets;
+    out.push({ exerciseId: id, sets: deload && variant === 'full' ? Math.max(1, n - 1) : n, repMin, repMax, startLoad, restSec: same?.restSec ?? restSec });
+  };
+  const isLeg = rows.some((r) => { const e = byId.get(r.exerciseId); return !!e && keyOf(e) === 'calf_due'; });
+  for (const row of rows) {
+    const ex = byId.get(row.exerciseId);
+    if (!ex || ex.archived) continue;
+    const key = keyOf(ex);
+    if (key === 'calf_due') { if (!calfLight) add(calf.raise, row); continue; }
+    if (key === 'soleo') { if (!calfLight) add(calf.soleo, row); continue; }
+    if (key === 'calf_iso') { add(calfLight ? LIGHT_ISO : calf.iso, row); continue; }
+    if (key === 'squat_jump' && !d.jump) continue;
+    if (key === 'copenhagen' && !copen) continue;
+    let sets = key === 'squat_jump' && (d.week < 6 || deload) ? 2 : deload ? Math.max(1, row.sets - 1) : row.sets;
+    if (key === 'hipthrust') sets = Math.min(sets, hip);
+    const cut = variant === 'reduced' ? REDUCED : variant === 'noheavy' ? NO_HEAVY : null;
+    if (cut && key && key in cut) sets = Math.min(sets, cut[key]);
+    if (sets <= 0) continue;
+    const heavy = !!key && HEAVY.has(key);
+    out.push({ ...row, sets, ...(d.week <= 4 && heavy && row.repMax <= 6 ? { repMin: 6, repMax: 8 } : {}) });
+  }
+  if (isLeg && calfLight) add(LIGHT_ISO);
+  return out;
 }
+
+/** Fase 0 durante le feste: due volte a settimana dopo la palestra, finché il piano non parte. */
+export const BASE_CALF_PER_WEEK = 2;
+const isCalfWork = (name: string) => CALF_KEYS.some((k) => findExercise([{ name }], guideEntry(k)));
+export function baseCalfDone(sessions: Session[], date: string): number {
+  const monday = mondayOf(date);
+  return sessions.filter((s) => s.status === 'done' && s.date >= monday && s.date <= addDays(monday, 6) && s.exercises.some((e) => isCalfWork(e.name) && e.sets.some((x) => x.done))).length;
+}
+export function baseCalfRows(exercises: Exercise[], light: boolean): TemplateRow[] {
+  const c = calfRows(0);
+  return (light ? [LIGHT_ISO] : [c.raise, c.soleo, c.iso]).flatMap(([key, sets, repMin, repMax, startLoad, restSec]) => {
+    const id = findExercise(exercises, guideEntry(key))?.id;
+    return id ? [{ exerciseId: id, sets, repMin, repMax, startLoad, restSec }] : [];
+  });
+}
+/** Prima dell'inizio: salti e calf a una gamba della scheda vecchia lasciano il posto alla fase 0. */
+export const notYet = (ex: Pick<Exercise, 'name'>) => ['squat_jump', 'skater', 'calf'].some((k) => findExercise([ex], guideEntry(k)));
+
+/** Le righe che la seduta avrebbe oggi se sto bene: per Oggi e Scheda. */
+export function todayRows(data: { settings: AppSettings; sessions: Session[]; matches: Match[]; marks: DayMark[]; exercises: Exercise[]; templates: Template[] }, kind: SessionKind, today: string): TemplateRow[] {
+  const { settings, sessions } = data;
+  const start = settings.athletic!.start;
+  const next = addDays(today, 1);
+  const f = footballContext(today, data.matches, trainingDates(next, next, settings.trainingWeekday, settings.startDate, data.marks), sessions);
+  return rowsForDay(data.templates.find((t) => t.code === kind)?.rows ?? [], data.exercises, {
+    week: athleticWeek(start, today), phase: calfPhase(settings.calf, start, today), jump: runGates(settings.calf, sessions, start, today).jump, check: defaultCheck(kind, settings.calf, today, f),
+  });
+}
+
+export const calfPhase = (calf: CalfSetting | undefined, start: string, date: string) => phaseToday(calf, athleticWeek(start, date), date);
 
 export function weekHint(week: number): string {
   if (week > ATHLETIC_WEEKS) return 'Piano finito: tieni questi numeri finché non decidi il prossimo.';
@@ -90,7 +169,7 @@ export function weekHint(week: number): string {
 type Days = Partial<Record<number, SessionKind>>;
 /** Giorni delle sedute in base alla partita (0 = lunedì), come nella tabella del piano. */
 const BY_MATCH: Record<string, Days> = {
-  none: { 0: 'A', 1: 'B', 6: 'C' },
+  none: { 0: 'A', 3: 'B', 5: 'C' },
   4: { 0: 'A', 1: 'B', 6: 'C' },
   5: { 0: 'C', 1: 'A', 3: 'B' },
   0: { 3: 'C', 4: 'A', 5: 'B' },
@@ -113,7 +192,13 @@ export function athleticDays(monday: string, matches: Match[], trainings: string
   const md = new Set(matches.map((m) => m.date));
   const td = new Set(trainings);
   const inWeek = days.map((d, i) => (md.has(d) ? i : -1)).filter((i) => i >= 0);
-  const base = inWeek.length > 1 ? undefined : BY_MATCH[inWeek.length ? String(inWeek[0]) : 'none'];
+  // due sabati di fila: la seconda settimana A completa il lunedì, riposo il martedì e niente corsa forte
+  if (inWeek.length === 1 && inWeek[0] === 5 && !md.has(addDays(monday, 7))) {
+    let before = 0;
+    while (md.has(addDays(monday, -2 - 7 * before))) before++;
+    if (before % 2 === 1 && !td.has(days[0]) && !td.has(days[3])) return { [days[0]]: 'A', [days[3]]: 'B' };
+  }
+  const base = inWeek.length > 1 ? undefined : !inWeek.length && md.has(addDays(monday, 7)) ? { 0: 'A', 3: 'B', 4: 'C' } as Days : BY_MATCH[inWeek.length ? String(inWeek[0]) : 'none'];
   if (base) {
     const list = Object.entries(base).map(([i, k]) => [days[Number(i)], k!] as const);
     if (list.every(([d, k]) => dayCost(k, d, md, td) < 30)) return Object.fromEntries(list);
@@ -170,7 +255,13 @@ export async function ensureAthletic(today: string): Promise<void> {
       a = { start: ATHLETIC_START };
       await db.settings.put({ key: 'athletic', value: a });
     }
-    if (a.off || a.applied || today < a.start) return;
+    if (a.off) return;
+    // gli esercizi del polpaccio servono già nelle feste (fase 0)
+    if (!(await db.settings.get('calfExercises'))) {
+      await planExerciseIds([{ rows: CALF_KEYS.map((k): PlanRow => [k, 2, 1, 1, 0, 60]) }]);
+      await db.settings.put({ key: 'calfExercises', value: true });
+    }
+    if (a.applied || today < a.start) return;
     await writeAthletic(a);
   });
 }

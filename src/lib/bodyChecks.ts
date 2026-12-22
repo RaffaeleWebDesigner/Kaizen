@@ -45,7 +45,7 @@ export function weightAdvice(trend: WeighIn['trend']): string | null {
 }
 
 /** Salti, polpacci e Copenhagen sono gambe ma non bastano a far crescere cosce e glutei. */
-const NOT_MAIN_LEG = /jump|salt|skater|copenhagen|calf|polpacc/i;
+const NOT_MAIN_LEG = /jump|salt|skater|copenhagen|calf|polpacc|soleo/i;
 
 function legSetsDone(logs: ExerciseLog[]): number {
   return logs.filter((l) => l.group === 'gambe' && !l.stopped && !NOT_MAIN_LEG.test(l.name ?? '')).reduce((a, l) => a + l.sets.filter((s) => s.done).length, 0);

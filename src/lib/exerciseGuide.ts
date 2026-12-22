@@ -528,6 +528,58 @@ export const GUIDE: GuideEntry[] = [
       cues: ['Scendi fino in fondo e tieni 1 secondo', 'Sali sulle punte più in alto possibile'] }),
   },
 
+  // ---------------- POLPACCIO: RINFORZO GRADUALE ----------------
+  {
+    key: 'calf_due', name: 'Calf raise a due gambe', muscles: 'Polpacci (gastrocnemio)',
+    howTo: 'In piedi a terra, ginocchia tese, un dito al muro per l\'equilibrio. Sali sulle punte in 2 secondi, fermo 1 secondo in alto, scendi in 3 secondi. Il peso resta uguale sui due piedi.',
+    tips: [
+      'Controlla di non spostare il peso sul destro: il sinistro deve lavorare quanto lui.',
+      'Niente rialzo sotto le punte: il polpaccio allungato sotto carico arriva solo più avanti.',
+      'Quando 15 ripetizioni sono facili per due sedute, tieni due manubri leggeri.',
+    ],
+    seed: kg({ group: 'gambe', perHand: true, restSec: 60, subs: ['Calf isometrico a due gambe'],
+      cues: ['2 secondi su, 1 fermo, 3 giù', 'Peso uguale su sinistro e destro'] }),
+  },
+  {
+    key: 'calf_uno', name: 'Calf raise lento a una gamba', muscles: 'Polpacci (gastrocnemio)',
+    howTo: 'In piedi a terra su una gamba, ginocchio teso, mani al muro. Sali in 2 secondi, fermo 1 secondo in alto, scendi in 3 secondi. Fai prima tutta la serie con il sinistro, poi il destro. Le ripetizioni sono per gamba.',
+    tips: [
+      'Comincia sempre dal sinistro. Il destro fa le stesse ripetizioni con lo stesso peso, mai di più.',
+      'Fermati quando perdi altezza o quando ti restano 3 ripetizioni.',
+      'Se tira in modo netto chiudi l\'esercizio: non è il giorno per insistere.',
+    ],
+    seed: kg({ group: 'gambe', perHand: true, restSec: 60, subs: ['Calf raise a due gambe', 'Calf isometrico a due gambe'],
+      cues: ['Prima il sinistro, poi il destro uguale', '2 secondi su, 1 fermo, 3 giù'] }),
+  },
+  {
+    key: 'soleo', name: 'Soleo seduto con manubrio', muscles: 'Polpacci (soleo)',
+    howTo: 'Seduto sulla panca, ginocchia a 90 gradi, piedi a terra. Appoggia il manubrio sulla coscia vicino al ginocchio. Alza il tallone in 2 secondi, fermo 1 secondo, scendi in 3 secondi. Nella fase base lavorano le due gambe insieme, poi una alla volta: prima il sinistro.',
+    tips: [
+      'Con il ginocchio piegato lavora il soleo, il muscolo profondo del polpaccio che regge la corsa.',
+      'Il peso indicato è quello su ogni gamba. Metti un asciugamano piegato sotto il manubrio.',
+      'Si può fare tra una serie e l\'altra di panca e rematore, per risparmiare tempo.',
+    ],
+    seed: kg({ group: 'gambe', restSec: 60, subs: ['Calf raise a due gambe'],
+      cues: ['Manubrio vicino al ginocchio', 'Lento: 2 su, 1 fermo, 3 giù'] }),
+  },
+  {
+    key: 'calf_iso', name: 'Calf isometrico a due gambe', muscles: 'Polpacci',
+    howTo: 'In piedi a terra, un dito al muro. Alza i talloni a metà altezza e resta fermo per il tempo indicato, con il peso uguale sui due piedi.',
+    tips: [
+      'È la versione più leggera: si fa anche prima del calcio o a due giorni dalla partita.',
+      'Deve essere un lavoro tranquillo, senza dolore né tremori forti.',
+    ],
+    seed: kg({ group: 'gambe', type: 'time', bodyweight: true, increment: 0, restSec: 45, subs: [],
+      cues: ['Talloni a metà altezza, fermo', 'Peso uguale sui due piedi'] }),
+  },
+  {
+    key: 'calf_iso_uno', name: 'Calf isometrico a una gamba', muscles: 'Polpacci',
+    howTo: 'In piedi a terra su una gamba, mani al muro. Alza il tallone a metà altezza e resta fermo per il tempo indicato. Prima il sinistro, poi il destro con lo stesso tempo.',
+    tips: ['Se il tallone scende prima del tempo, fermati lì.', 'Il destro non fa mai più del sinistro.'],
+    seed: kg({ group: 'gambe', type: 'time', bodyweight: true, increment: 0, restSec: 45, subs: ['Calf isometrico a due gambe'],
+      cues: ['Tallone a metà altezza, fermo', 'Prima il sinistro, poi il destro uguale'] }),
+  },
+
   // ---------------- CALCIO: POTENZA E PREVENZIONE ----------------
   {
     key: 'squat_jump', name: 'Squat jump', muscles: 'Quadricipiti, glutei, polpacci (potenza)',

@@ -1,6 +1,8 @@
 import { db, type RunInfo, type RunStep, type Session } from '../db';
+import { addDays } from './dates';
 import { watchParts } from './runGoals';
 import { ATHLETIC_WEEKS, athleticWeek } from './athleticPlan';
+import { currentLight, runGates, type CalfSetting } from './calf';
 
 /**
  * Corse del piano: sprint da fresco, poi ripetute. Metodo 4×4 minuti (Helgerud 2001) e, dalla settimana 9,
@@ -13,10 +15,21 @@ interface RunWeek {
   sec?: number;
   rest?: number;
   test?: boolean;
+  easy?: number; // secondi di corsa facile al posto delle ripetute
+}
+
+/** Cosa entra nella corsa di quel giorno. Senza opzioni vale il programma intero. */
+export interface RunOpts {
+  bike?: boolean;
+  sprint?: 0 | 1 | 2 | 3; // 0 niente, 1 = 20 m all'80-90%, 2 = 20 m pieni, 3 = 30 m
+  test?: boolean;
+  sec30?: boolean;
+  reduced?: boolean; // 2-3 ripetute da 3 minuti in cyclette: non fa avanzare la settimana
+  strides?: boolean; // corsa facile: con o senza allunghi
 }
 
 export const RUN_WEEKS: RunWeek[] = [
-  { sprints: 4, meters: 20, test: true },
+  { sprints: 4, meters: 20, easy: 1200 },
   { sprints: 4, meters: 20, reps: 4, sec: 180, rest: 180 },
   { sprints: 5, meters: 20, reps: 4, sec: 240, rest: 180 },
   { sprints: 3, meters: 20, reps: 2, sec: 240, rest: 180 },
@@ -34,49 +47,88 @@ const AFTER_PLAN = 7;
 
 const fmtSec = (s: number) => (s >= 60 && s % 60 === 0 ? `${s / 60} minuti` : `${s} secondi`);
 
-export function runSummary(week: number): string {
-  const w = RUN_WEEKS[week - 1];
-  if (!w) return '20 minuti facili e 4 allunghi';
-  return `${w.sprints} sprint da ${w.meters} m, poi ${w.test ? 'test Yo-Yo' : `${w.reps} × ${fmtSec(w.sec!)}`}`;
+/** Settimana del programma con i controlli del giorno: chi non è pronto resta sul gradino di prima. */
+function planned(week: number, o: RunOpts): RunWeek & { level: 0 | 1 | 2 | 3 } {
+  let w = RUN_WEEKS[week - 1];
+  const wanted = week <= 2 ? 1 : week <= 4 ? 2 : 3;
+  const level = Math.min(wanted, o.sprint ?? 3) as 0 | 1 | 2 | 3;
+  if (w.test && o.test === false) w = { ...w, test: false, reps: 2, sec: 240, rest: 180 };
+  if (w.sec === 30 && o.sec30 === false) w = { ...w, reps: 4, sec: 240, rest: 180 };
+  // sotto i 30 m si resta su quelli già riusciti, senza aggiungerne
+  return { ...w, level, meters: level === 3 ? 30 : 20, sprints: level === 0 ? 0 : level < wanted ? Math.min(w.sprints, level === 1 ? 4 : 5) : w.sprints };
 }
 
-/** Passi della corsa della settimana n. bike = cyclette: niente sprint e niente test, solo ripetute. */
-export function runSteps(week: number, bike = false): RunStep[] {
-  const w = RUN_WEEKS[week - 1];
+export function runSummary(week: number, o: RunOpts = {}): string {
+  if (!RUN_WEEKS[week - 1]) return o.strides === false ? '20 minuti facili' : '20 minuti facili e 4 allunghi';
+  if (o.reduced) return '3 × 3 minuti in cyclette';
+  const w = planned(week, o);
+  const main = w.easy ? '20 minuti facili' : w.test ? 'test Yo-Yo' : `${w.reps} × ${fmtSec(w.sec!)}`;
+  if (o.bike) return `${w.easy ? '20 minuti facili' : w.test ? '2 × 4 minuti' : main} in cyclette`;
+  return w.sprints ? `${w.sprints} sprint da ${w.meters} m${w.level === 1 ? (week === 1 ? ' all’80%' : ' all’80-90%') : ''}, poi ${main}` : `${main}, senza sprint`;
+}
+
+/** Quanto forte va lo sprint i: i primi due sono sempre progressivi. */
+function sprintPace(week: number, level: number, i: number): string {
+  if (level === 1) return week === 1 ? ' all’80%' : i <= 2 ? ' all’80%' : ' al 90%';
+  if (RUN_WEEKS[week - 1].test) return ''; // settimane 8 e 12: i progressivi stanno nel riscaldamento
+  return i === 1 ? ' all’80%' : i === 2 ? ' al 90%' : '';
+}
+
+/** Passi della corsa della settimana n. In cyclette niente sprint e niente test, solo ripetute. */
+export function runSteps(week: number, o: RunOpts = {}): RunStep[] {
+  const w = planned(week, o);
+  const bike = !!o.bike || !!o.reduced;
+  const timed = !!w.test && w.sprints > 0 && !bike;
   const out: RunStep[] = [
-    { kind: 'warm', label: bike ? 'Pedalata facile' : 'Riscaldamento: 8 minuti di corsa lenta, poi 2 di skip, calciata e allunghi leggeri', sec: 600, done: false },
+    { kind: 'warm', label: bike ? 'Pedalata facile' : `Riscaldamento: 8 minuti di corsa lenta, poi 2 di skip, calciata e allunghi${timed ? ', con due sprint progressivi all’80% e al 90%' : ' che salgono piano'}`, sec: 600, done: false },
   ];
   if (!bike) {
     for (let i = 1; i <= w.sprints; i++) {
-      out.push({ kind: 'sprint', label: `Sprint ${i} di ${w.sprints}: ${w.meters} m${week === 1 ? ' al 90%' : ''}`, sec: null, done: false });
+      out.push({ kind: 'sprint', label: `Sprint ${i} di ${w.sprints}: ${w.meters} m${sprintPace(week, w.level, i)}`, sec: null, done: false });
       out.push({ kind: 'rest', label: 'Torna indietro camminando', sec: i === w.sprints ? 120 : 90, done: false });
     }
   }
-  if (w.test && !bike) out.push({ kind: 'test', label: 'Test Yo-Yo', sec: null, done: false });
+  if (w.easy && !o.reduced) out.push({ kind: 'work', label: bike ? 'Pedalata facile: riesci a parlare' : 'Corsa facile: devi riuscire a parlare a frasi intere', sec: w.easy, done: false });
+  else if (w.test && !bike) out.push({ kind: 'test', label: 'Test Yo-Yo', sec: null, done: false });
   else {
-    const reps = w.test ? 4 : w.reps!;
-    const sec = w.test ? 180 : w.sec!;
-    const rest = w.test ? 180 : w.rest!;
+    const reps = o.reduced ? 3 : w.test ? 2 : w.reps!;
+    const sec = o.reduced ? 180 : w.test ? 240 : w.sec!;
+    const rest = o.reduced || w.test ? 180 : w.rest!;
     for (let i = 1; i <= reps; i++) {
       out.push({ kind: 'work', label: `Ripetuta ${i} di ${reps}: ${sec <= 60 ? 'quasi al massimo' : 'forte ma sempre uguale'}`, sec, done: false });
-      if (i < reps) out.push({ kind: 'rest', label: sec <= 60 ? 'Cammina o corri piano' : bike ? 'Pedala piano' : 'Corsa lenta', sec: rest, done: false });
+      if (i < reps) out.push({ kind: 'rest', label: bike ? 'Pedala piano' : sec <= 60 ? 'Cammina o corri piano' : 'Corsa lenta', sec: rest, done: false });
     }
   }
   out.push({ kind: 'cool', label: bike ? 'Pedalata sciolta' : 'Corsa lenta per sciogliere', sec: 300, done: false });
   return out;
 }
 
+/** Ripetute forti (non la corsa facile della settimana 1): serve la visita medico-sportiva valida. */
+export const isHard = (week: number) => week > 1;
+
+/** Opzioni della corsa di oggi, dai controlli del polpaccio. */
+export function runOptsFor(calf: CalfSetting | undefined, sessions: Session[], start: string, date: string): RunOpts {
+  const g = runGates(calf, sessions, start, date);
+  return { sprint: g.sprint, test: g.test, sec30: g.sec30 };
+}
+
+/** Allunghi dalla seconda corsa facile, se il polpaccio è verde. */
+export function stridesOk(calf: CalfSetting | undefined, sessions: Session[], date: string): boolean {
+  const light = currentLight(calf, date);
+  return sessions.some((s) => s.status === 'done' && s.run?.week === 0 && s.date < date) && light !== 'yellow' && light !== 'red';
+}
+
 /** Corsa facile (feste, settimane senza partita): si deve riuscire a parlare. */
-export function easySteps(): RunStep[] {
+export function easySteps(strides = true): RunStep[] {
   const out: RunStep[] = [{ kind: 'easy', label: 'Corsa facile: devi riuscire a parlare a frasi intere', sec: 1200, done: false }];
-  for (let i = 1; i <= 4; i++) {
+  for (let i = 1; strides && i <= 4; i++) {
     out.push({ kind: 'sprint', label: `Allungo ${i} di 4: 60 m all’80%`, sec: null, done: false });
     if (i < 4) out.push({ kind: 'rest', label: 'Torna indietro camminando', sec: 60, done: false });
   }
   return out;
 }
 
-export const newRun = (week: number): RunInfo => ({ week, bike: false, steps: week > 0 ? runSteps(week) : easySteps(), idx: 0, endAt: null, leftMs: null, meters: null });
+export const newRun = (week: number, o: RunOpts = {}): RunInfo => ({ week, bike: !!o.bike || !!o.reduced, opts: o, steps: week > 0 ? runSteps(week, o) : easySteps(o.strides), idx: 0, endAt: null, leftMs: null, meters: null });
 
 /** Corsa chiusa bene: tutte le ripetute (o il test) fatte. */
 export function runComplete(run: RunInfo): boolean {
@@ -88,13 +140,17 @@ export function runComplete(run: RunInfo): boolean {
  * Settimana di corsa da fare: si va avanti solo se l'ultima è stata completata, altrimenti si ripete.
  * Mai più avanti del calendario: chi salta delle settimane riprende da dove era arrivato.
  */
-export function nextRunWeek(sessions: Session[], start: string, date: string): number {
+export function nextRunWeek(sessions: Session[], start: string, date: string, calf?: CalfSetting): number {
   const cal = Math.max(1, athleticWeek(start, date));
   const last = sessions
-    .filter((s) => s.status === 'done' && s.run && s.run.week > 0 && s.date >= start && s.date <= date)
+    .filter((s) => s.status === 'done' && s.run && s.run.week > 0 && !s.run.opts?.reduced && s.date >= start && s.date <= date)
     .sort((a, b) => b.date.localeCompare(a.date) || (b.endedAt ?? 0) - (a.endedAt ?? 0))[0];
   if (!last) return 1;
-  const w = runComplete(last.run!) ? last.run!.week + 1 : last.run!.week;
+  const lights = (calf?.lights ?? []).filter((l) => l.date >= last.date && l.date <= date);
+  // giallo o rosso il giorno della corsa o quello dopo: si ripete; dopo un rosso si riparte dalla settimana prima
+  const worse = lights.some((l) => l.light !== 'green' && l.date <= addDays(last.date, 1));
+  if (lights.some((l) => l.light === 'red')) return Math.max(1, Math.min(last.run!.week - 1, cal, ATHLETIC_WEEKS));
+  const w = runComplete(last.run!) && !worse ? last.run!.week + 1 : last.run!.week;
   if (cal > ATHLETIC_WEEKS && w > ATHLETIC_WEEKS) return AFTER_PLAN;
   return Math.min(w, cal, ATHLETIC_WEEKS);
 }
@@ -147,10 +203,10 @@ export function runText(run: RunInfo): string {
   return parts.join(' · ') || 'nessun passo completato';
 }
 
-export async function createRun(date: string, week: number, past = false): Promise<number> {
+export async function createRun(date: string, week: number, past = false, opts: RunOpts = {}, extra: Partial<Session> = {}): Promise<number> {
   return db.sessions.add({
     date, kind: week > 0 ? 'C' : 'FREE', status: 'in_progress', startedAt: past ? null : Date.now(), endedAt: null,
-    durationMin: null, feeling: null, notes: '', exercises: [], run: newRun(week),
+    durationMin: null, feeling: null, notes: '', exercises: [], run: newRun(week, opts), ...extra,
   });
 }
 

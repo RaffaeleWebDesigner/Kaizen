@@ -10,9 +10,10 @@ import { addDays, dayName, fmtDate, mondayOf, todayISO } from '../lib/dates';
 import { estimateMin, nextKindOf, weekPlan } from '../lib/week';
 import { legWarningFor, matchTime } from '../lib/football';
 import { createSession } from '../lib/sessionUtils';
-import { ATHLETIC_PLAN, athleticOn } from '../lib/athleticPlan';
+import { ATHLETIC_PLAN, ATHLETIC_WEEKS, athleticOn, athleticWeek, todayRows } from '../lib/athleticPlan';
+import ReadySheet from '../components/ReadySheet';
 import { RunPreview } from '../components/AthleticCard';
-import { nextRunWeek, runMinutes, runSteps } from '../lib/run';
+import { nextRunWeek, runMinutes, runOptsFor, runSteps } from '../lib/run';
 import { PLAN } from '../lib/hypertrophyPlan';
 import WeekStrip from '../components/WeekStrip';
 import ExerciseGuide from '../components/ExerciseGuide';
@@ -25,6 +26,7 @@ export default function WeekPlanPage() {
   const nav = useNavigate();
   const [kind, setKind] = useState<SessionKind | null>(null);
   const [openEx, setOpenEx] = useState<number | null>(null);
+  const [ready, setReady] = useState(false);
   const [day, setDay] = useState<string | null>(null);
   if (!data) return null;
   const today = todayISO();
@@ -35,6 +37,8 @@ export default function WeekPlanPage() {
   const tpl = data.templates.find((t) => t.code === shown);
   const ath = athleticOn(data.settings, today);
   const isRun = ath && shown === 'C';
+  const easyB = ath && shown === 'B' && athleticWeek(data.settings.athletic!.start, today) === ATHLETIC_WEEKS;
+  const rows = ath && shown !== 'MIN' && shown !== 'C' ? todayRows(data, shown, days.find((d) => d.planned === shown)?.date ?? monday) : tpl?.rows ?? [];
   const focus = (ath ? ATHLETIC_PLAN : PLAN).find((p) => p.code === shown)?.focus;
   const open = data.sessions.find((s) => s.status === 'in_progress');
   const sel = days.find((d) => d.date === day) ?? null;
@@ -46,6 +50,7 @@ export default function WeekPlanPage() {
 
   const start = async () => {
     if (open) return nav(`/seduta/${open.id}`);
+    if (ath && shown !== 'MIN') return setReady(true);
     if (shown !== 'MIN' && legWarningFor(today, data.matches, data.settings)) { toast('Oggi c’è il calcio vicino: parti da Oggi, ti propongo la versione senza gambe'); return nav('/'); }
     const id = await createSession(shown, today);
     nav(`/seduta/${id}`);
@@ -80,7 +85,7 @@ export default function WeekPlanPage() {
                   {d.holiday && <span className="text-xs">🎄 {d.holiday}</span>}
                   {t && (
                     <ul className="mt-1 space-y-1 text-[11px] leading-tight text-muted">
-                      {t.rows.map((r, i) => <li key={i}>{data.exById.get(r.exerciseId)?.name ?? '—'}</li>)}
+                      {(ath && k && k !== 'MIN' && k !== 'C' && !d.done.length ? todayRows(data, k, d.date) : t.rows).map((r, i) => <li key={i}>{data.exById.get(r.exerciseId)?.name ?? '—'}</li>)}
                     </ul>
                   )}
                   {!d.done.length && !d.planned && !d.suggested && !d.training && !d.match && !d.skipped && <span className="text-xs text-muted/60">riposo</span>}
@@ -126,11 +131,13 @@ export default function WeekPlanPage() {
                 <h2 className="font-bold text-lg leading-tight">{tpl.name}</h2>
                 {focus && <p className="text-sm text-muted">{focus}</p>}
               </div>
-              <span className="text-xs text-muted whitespace-nowrap mt-1">~{isRun ? runMinutes(runSteps(nextRunWeek(data.sessions, data.settings.athletic!.start, today))) : estimateMin(tpl.rows)} min</span>
+              <span className="text-xs text-muted whitespace-nowrap mt-1">~{isRun ? runMinutes(runSteps(nextRunWeek(data.sessions, data.settings.athletic!.start, today, data.settings.calf), runOptsFor(data.settings.calf, data.sessions, data.settings.athletic!.start, today))) : estimateMin(rows)} min</span>
             </div>
             {isRun && <RunPreview data={data} today={today} />}
+            {ath && shown !== 'MIN' && !isRun && !easyB && <p className="text-xs text-muted mt-1">Com’è nel suo giorno se stai bene. Quando la inizi, l’app la adatta a gambe, sonno, polpaccio e calcio.</p>}
+            {easyB && <p className="text-sm text-accent font-semibold mt-2">Settimana 12: al posto di questa seduta fai una corsa facile e rimisuri il passo.</p>}
             <div className="mt-3 divide-y divide-line">
-              {tpl.rows.map((r, i) => {
+              {rows.map((r, i) => {
                 const ex = data.exById.get(r.exerciseId);
                 const isOpen = openEx === i;
                 return (
@@ -139,7 +146,7 @@ export default function WeekPlanPage() {
                       <span className="w-7 h-7 rounded-full bg-surface2 grid place-items-center text-xs font-bold text-muted shrink-0">{i + 1}</span>
                       <span className="flex-1 min-w-0">
                         <span className="block font-semibold truncate">{ex?.name ?? '—'}</span>
-                        <span className="block text-xs text-muted">{r.sets} serie × {r.repMin}-{r.repMax}{ex?.type === 'time' ? '"' : ''} · recupero {r.restSec}"{ex?.muscles ? ` · ${ex.muscles.split(',')[0]}` : ''}</span>
+                        <span className="block text-xs text-muted">{r.sets} serie × {r.repMin === r.repMax ? r.repMin : `${r.repMin}-${r.repMax}`}{ex?.type === 'time' ? '"' : ''} · recupero {r.restSec}"{ex?.muscles ? ` · ${ex.muscles.split(',')[0]}` : ''}</span>
                       </span>
                       <IconChevron size={18} className={`text-muted transition-transform ${isOpen ? 'rotate-90' : ''}`} />
                     </button>
@@ -151,6 +158,7 @@ export default function WeekPlanPage() {
             <Button big variant="primary" className="w-full mt-3 flex items-center justify-center gap-2" onClick={start}>
               <IconPlay size={20} /> {open ? 'Riprendi la seduta in corso' : isRun ? 'Inizia la corsa' : `Inizia ${KIND_LABEL[shown]}`}
             </Button>
+            {ath && shown !== 'MIN' && <Link to="/polpaccio" className="block text-center text-sm text-accent font-semibold mt-3">Polpaccio: fase, controlli e semaforo ›</Link>}
             {!isRun && <Link to={`/modelli/${shown}`} className="block text-center text-sm text-muted mt-3">Modifica questa seduta</Link>}
           </Card>
         )}
@@ -158,6 +166,7 @@ export default function WeekPlanPage() {
           <Link to="/calcio" className="block"><Card><div className="font-semibold">⚽ Aggiungi la prossima partita</div><div className="text-sm text-muted">Così la settimana si organizza da sola attorno al calcio.</div></Card></Link>
         )}
       </div>
+      {ready && <ReadySheet kind={shown} data={data} today={today} onClose={() => setReady(false)} />}
       <Sheet open={!!sel} onClose={() => setDay(null)} title={sel ? `${dayName(sel.date)} ${fmtDate(sel.date)}` : ''}>
         {sel && (
           <div className="space-y-4">

@@ -9,6 +9,7 @@ export const MENU: MenuGroup[] = [
       { to: '/', icon: '🏠', title: 'Oggi', text: 'La seduta di oggi e cosa c’è da fare', words: 'home inizio allenati' },
       { to: '/scheda', icon: '📋', title: 'Scheda della settimana', text: 'Che seduta fai ogni giorno, cambia un giorno', words: 'settimana programma piano giorni a b c' },
       { to: '/modelli', icon: '🏋️', title: 'Sedute ed esercizi', text: 'Seduta A, B, C, minima: esercizi, serie, foto e muscoli', words: 'modelli esercizio scheda serie ripetizioni carichi muscoli' },
+      { to: '/polpaccio', icon: '🦵', title: 'Polpaccio', text: 'Fase di rinforzo, semaforo e quando partono gli sprint', words: 'calf soleo gamba sprint salti confronto dolore' },
       { to: '/calcio', icon: '⚽', title: 'Calcio', text: 'Allenamenti e partite della squadra', words: 'partita squadra calendario calcio' },
       { to: '/promemoria', icon: '⏰', title: 'Promemoria e piano', text: 'Giorni di palestra e "se… allora" nel calendario', words: 'notifiche orari giorni ics' },
       { to: '/suoni', icon: '🔊', title: 'Suoni', text: 'Clacson, fischietto o campana a fine recupero', words: 'recupero timer audio' },

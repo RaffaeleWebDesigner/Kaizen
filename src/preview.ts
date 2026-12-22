@@ -36,10 +36,11 @@ export async function seedPreview(): Promise<void> {
   if (!location.search.includes('prima')) {
     await setSetting('athletic', { start: addDays(monday, -7) });
     await ensureAthletic(today);
-    const id = await createRun(addDays(monday, -1), 1, true);
+    await setSetting('calf', { visit: addDays(monday, -30), lights: [-28, -17, -11, -10, -7, -4, -1].map((d) => ({ date: addDays(monday, d), light: 'green' as const })), tests: [{ date: addDays(monday, -9), left: 12, right: 14 }] });
+    const id = await createRun(addDays(monday, -1), 1, true, { sprint: 1 });
     let run = (await db.sessions.get(id))!.run!;
     while (run.idx < run.steps.length) run = stepDone(run, 0);
-    await db.sessions.update(id, { status: 'done', durationMin: 35, feeling: 4, run: { ...run, meters: 920, watch: { sprint30: 4.6 } } });
+    await db.sessions.update(id, { status: 'done', durationMin: 35, feeling: 4, run });
     for (const [d, km, bpm] of [[-17, 3, 152], [-11, 3.06, 151], [-4, 3.1, 150]]) {
       const easy = await createRun(addDays(monday, d), 0, true);
       const r = (await db.sessions.get(easy))!.run!;

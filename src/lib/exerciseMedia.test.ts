@@ -4,9 +4,9 @@ import { GUIDE } from './exerciseGuide';
 import { PHOTO_KEYS, exercisePhotos } from './exerciseMedia';
 
 describe('foto degli esercizi', () => {
-  it('ogni esercizio della guida ha le foto, tranne il Copenhagen', () => {
+  it('ogni esercizio della guida ha le foto, tranne il Copenhagen e il rinforzo del polpaccio', () => {
     const missing = GUIDE.filter((g) => !PHOTO_KEYS.has(g.key)).map((g) => g.key);
-    expect(missing).toEqual(['copenhagen']);
+    expect(missing).toEqual(['calf_due', 'calf_uno', 'soleo', 'calf_iso', 'calf_iso_uno', 'copenhagen']);
   });
   it('i file esistono e il nome porta alle foto giuste', () => {
     for (const k of PHOTO_KEYS) for (const n of [0, 1]) expect(existsSync(`public/esercizi/${k}-${n}.webp`)).toBe(true);

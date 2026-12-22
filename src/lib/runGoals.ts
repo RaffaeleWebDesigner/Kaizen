@@ -37,14 +37,21 @@ export function easyPace(run: RunInfo): number | null {
   return run.week === 0 && !run.bike && w?.km && w.sec ? w.sec / w.km : null;
 }
 
-const isLong = (run: RunInfo) => run.steps.some((s) => s.kind === 'work' && (s.sec ?? 0) >= 180);
+const isLong = (run: RunInfo) => run.steps.some((s) => s.kind === 'work' && (s.sec ?? 0) >= 180 && (s.sec ?? 0) <= 240);
+
+/** Settimane in cui si cronometrano i 30 metri. */
+const TIMED = [5, 8, 12];
 
 /** Cosa si può scrivere per questa corsa. */
-export function watchFields(run: RunInfo): GoalKey | 'short' | null {
-  if (run.bike) return null;
-  if (run.week === 0) return 'easy';
-  if (run.steps.some((s) => s.kind === 'test')) return 'sprint';
-  return isLong(run) ? 'reps' : 'short';
+export function watchFields(run: RunInfo): (GoalKey | 'short')[] {
+  if (run.bike) return [];
+  if (run.week === 0) return ['easy'];
+  const out: (GoalKey | 'short')[] = [];
+  if (TIMED.includes(run.week) && run.steps.some((s) => s.kind === 'sprint' && s.label.includes('30 m'))) out.push('sprint');
+  const work = run.steps.find((s) => s.kind === 'work');
+  if (isLong(run)) out.push('reps');
+  else if (work && (work.sec ?? 0) <= 60) out.push('short');
+  return out;
 }
 
 function valueOf(run: RunInfo, key: GoalKey): number | null {

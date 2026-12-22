@@ -4,7 +4,7 @@ import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YA
 import { Card, NumInput, toast } from './ui';
 import type { RunInfo, RunWatch, Session } from '../db';
 import type { AppData } from '../lib/useData';
-import { easyPace, fmtClock, fmtGoal, parseClock, runGoal, runGoals, watchFields, watchParts, type RunGoal } from '../lib/runGoals';
+import { easyPace, fmtClock, fmtGoal, parseClock, runGoal, runGoals, watchFields, watchParts, type GoalKey, type RunGoal } from '../lib/runGoals';
 import { fmtDate } from '../lib/dates';
 import { chartTooltip } from '../pages/BodyPage';
 
@@ -29,7 +29,9 @@ function ClockInput({ value, onChange, placeholder, min, max }: { value: number 
 /** Numeri dell'Apple Watch da copiare a fine corsa. Tutti facoltativi. */
 export function RunWatchCard({ run, onChange }: { run: RunInfo; onChange: (w: RunWatch) => void }) {
   const f = watchFields(run);
-  if (!f) return null;
+  if (!f.length) return null;
+  const has = (k: (typeof f)[number]) => f.includes(k);
+  const reps = has('reps') || has('short');
   const w = run.watch ?? {};
   const num = (k: 'km' | 'bpm' | 'sprint30', min: number, max: number, what: string) => (v: number | null) => {
     if (v !== null && (v < min || v > max)) { toast(`${what}: controlla il numero`); onChange({ ...w }); return; }
@@ -40,24 +42,24 @@ export function RunWatchCard({ run, onChange }: { run: RunInfo; onChange: (w: Ru
     <Card className="border-accent/50">
       <h2 className="font-bold">⌚ Numeri dell’Apple Watch</h2>
       <p className="text-sm text-muted mb-3">
-        {f === 'easy' && 'Solo i 20 minuti facili, senza gli allunghi. Li trovi nell’app Fitness dell’iPhone.'}
-        {(f === 'reps' || f === 'short') && 'Il passo medio delle sole ripetute, non di tutta la corsa: guarda gli intervalli nell’app Fitness.'}
-        {f === 'sprint' && 'Per i 30 metri l’orologio non basta: fatti un video, parti da fermo e tieni il migliore di 3.'}
+        {has('easy') && 'Solo i 20 minuti facili, senza gli allunghi. Li trovi nell’app Fitness dell’iPhone.'}
+        {reps && 'Il passo medio delle sole ripetute, non di tutta la corsa: guarda gli intervalli nell’app Fitness. '}
+        {has('sprint') && 'Per i 30 metri l’orologio non basta: fatti un video, parti da fermo e tieni il migliore di 3.'}
       </p>
       <div className="grid grid-cols-2 gap-2">
-        {f === 'easy' && (
+        {has('easy') && (
           <>
             <label className="text-sm text-muted">Distanza (km)<NumInput value={w.km} placeholder="es. 3,2" onChange={num('km', 0.3, 45, 'Distanza')} /></label>
             <label className="text-sm text-muted">Tempo (min:sec)<ClockInput value={w.sec} placeholder="es. 20:00" min={120} max={18000} onChange={(sec) => onChange({ ...w, sec })} /></label>
           </>
         )}
-        {(f === 'reps' || f === 'short') && (
+        {reps && (
           <label className="text-sm text-muted">Passo al km<ClockInput value={w.pace} placeholder="es. 4:45" min={120} max={900} onChange={(p) => onChange({ ...w, pace: p })} /></label>
         )}
-        {f === 'sprint' && (
+        {has('sprint') && (
           <label className="text-sm text-muted">30 m (secondi)<NumInput value={w.sprint30} placeholder="es. 4,60" onChange={num('sprint30', 3, 9, '30 metri')} /></label>
         )}
-        {f !== 'sprint' && <label className="text-sm text-muted">Battito medio<NumInput value={w.bpm} placeholder="es. 148" onChange={num('bpm', 60, 230, 'Battito')} /></label>}
+        {(has('easy') || reps) && <label className="text-sm text-muted">Battito medio<NumInput value={w.bpm} placeholder="es. 148" onChange={num('bpm', 60, 230, 'Battito')} /></label>}
         {pace && <div className="text-sm text-muted">Passo<div className="text-2xl font-black text-accent tabular leading-[48px]">{fmtClock(pace)}<span className="text-sm font-normal text-muted"> al km</span></div></div>}
       </div>
     </Card>
@@ -67,7 +69,7 @@ export function RunWatchCard({ run, onChange }: { run: RunInfo; onChange: (w: Ru
 const HOW: Record<RunGoal['key'], string> = {
   easy: 'Scrivi la prima corsa facile e l’obiettivo si calcola da solo.',
   reps: 'Si parte dalle prime ripetute del piano.',
-  sprint: 'Si misura nelle settimane del test Yo-Yo.',
+  sprint: 'Si misura con un video nelle settimane 5, 8 e 12.',
 };
 
 function GoalRow({ g }: { g: RunGoal }) {
@@ -98,12 +100,13 @@ export const RunGoalRows = ({ sessions }: { sessions: Session[] }) => (
 /** A fine corsa: il numero di oggi rispetto all'obiettivo, o l'invito a scriverlo. */
 export function RunResult({ session, sessions }: { session: Session; sessions: Session[] }) {
   const f = watchFields(session.run!);
-  if (!f) return null;
+  if (!f.length) return null;
   if (!watchParts(session.run!).length) {
     return <Link to={`/seduta/${session.id}`}><Card className="mb-3 border-accent/50"><div className="font-semibold">⌚ Scrivi i numeri dell’Apple Watch ›</div><div className="text-sm text-muted">Servono per vedere se stai diventando più veloce.</div></Card></Link>;
   }
-  if (f === 'short') return null;
-  return <Card className="mb-3"><GoalRow g={runGoal(sessions, f)} /></Card>;
+  const keys = f.filter((k): k is GoalKey => k !== 'short');
+  if (!keys.length) return null;
+  return <Card className="mb-3 divide-y divide-line">{keys.map((k) => <GoalRow key={k} g={runGoal(sessions, k)} />)}</Card>;
 }
 
 /** Velocità nella pagina Progressi: obiettivi e andamento del passo facile. */

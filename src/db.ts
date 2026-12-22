@@ -116,6 +116,7 @@ export interface RunInfo {
   leftMs: number | null; // tempo rimasto quando è in pausa
   meters: number | null; // risultato del test Yo-Yo
   watch?: RunWatch; // numeri copiati dall'orologio
+  opts?: import('./lib/run').RunOpts; // sprint e test permessi quel giorno, versione ridotta
 }
 
 export interface RunWatch {
@@ -141,6 +142,8 @@ export interface Session {
   extra?: import('./lib/extraSession').ExtraInfo;
   /** corsa del piano forza e corsa: al posto degli esercizi ci sono i passi */
   run?: RunInfo;
+  /** risposte del controllo prima della seduta e versione scelta */
+  check?: import('./lib/readiness').SessionCheck;
 }
 
 export type DayMarkType = 'skipped' | 'sick' | 'training_cancelled' | 'holiday';

@@ -18,6 +18,8 @@ export interface ProgressionOpts {
   plateTotals?: number[];
   /** Margine minimo per salire (il piano di forza vuole 2 ripetizioni in canna). */
   minRir?: number;
+  /** Niente aumenti oggi: gambe con il giallo, o ultima volta in versione ridotta. */
+  hold?: boolean;
   /** Peso del bilanciere, per convertire il carico quando cambia la fascia. */
   barWeight?: number | null;
 }
@@ -186,6 +188,9 @@ export function suggestTarget(row: RowLike, ex: ExLike, exerciseId: number, hist
   }
   if (log.rir < minRir) {
     return { sets, reps: level, load, kind: 'same', message: 'Cedimento (RIR 0) la volta scorsa: stesso obiettivo, per consolidarlo. Punta a chiudere con 1-2 ripetizioni in canna.' };
+  }
+  if (opts.hold) {
+    return { sets, reps: Math.max(level, row.repMin), load, kind: 'same', message: 'Oggi niente aumenti: stesso obiettivo dell’ultima volta.' };
   }
   if (level < row.repMax) {
     return { sets, reps: level + 1, load, kind: 'reps', message: '+1 ripetizione per serie. Un passo piccolo, tutto qui.' };

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Button, Card, CountUp, Ring, Sheet } from '../components/ui';
+import { Button, Card, CountUp, Ring, Sheet, toast } from '../components/ui';
 import WeekStrip from '../components/WeekStrip';
 import { IconChevron, IconFlame, IconPlay } from '../components/icons';
 import { estimateMin, nextKindOf, weekPlan } from '../lib/week';
@@ -10,10 +10,13 @@ import { useData } from '../lib/useData';
 import { doneSessions, streak, weekStats } from '../lib/stats';
 import { countdown, HEAVY_LEG_SETS, legWarningFor, matchTime, nextMatch, templateLegSets } from '../lib/football';
 import { addDays, fmtDate, fmtDateLong, mondayOf, todayISO, diffDays, weekdayMon } from '../lib/dates';
-import { createSession } from '../lib/sessionUtils';
+import { createEasyRun, createSession } from '../lib/sessionUtils';
 import { sessionTitle } from '../lib/extraSession';
-import { athleticOn, athleticSoon, ensureAthletic } from '../lib/athleticPlan';
-import { createRun, nextRunWeek, runMinutes, runSteps, runSummary } from '../lib/run';
+import { ATHLETIC_WEEKS, athleticOn, athleticSoon, athleticWeek, ensureAthletic, todayRows } from '../lib/athleticPlan';
+import { nextRunWeek, runMinutes, runOptsFor, runSteps, runSummary } from '../lib/run';
+import ReadySheet from '../components/ReadySheet';
+import { comeback } from '../lib/calf';
+import { CalfTodayCard } from '../components/Calf';
 import { ExtraPicker } from '../components/ExtraSession';
 import { DAILY_LINES, JAR_LINE, pick } from '../lib/texts';
 import { dueMonthly } from './MonthlyReview';
@@ -39,6 +42,7 @@ export default function Today() {
   const nav = useNavigate();
   const [now, setNow] = useState(new Date());
   const [legAsk, setLegAsk] = useState<{ kind: SessionKind; reason: string } | null>(null);
+  const [ready, setReady] = useState<SessionKind | null>(null);
   const [letterClosed, setLetterClosed] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const [extraOpen, setExtraOpen] = useState(false);
@@ -101,13 +105,17 @@ export default function Today() {
     nav(`/seduta/${id}${kind === 'MIN' ? '?scarpe=1' : ''}`);
   };
 
-  const startEasyRun = async () => nav(`/seduta/${open ? open.id : await createRun(today, 0)}`);
+  const startEasyRun = async () => {
+    const back = ath || athleticSoon(settings, today) ? comeback(settings.calf, sessions, today) : null;
+    if (!open && (back === 'physio' || back === 'wait')) { toast('Prima il polpaccio: ecco cosa manca per correre'); return nav('/polpaccio'); }
+    nav(`/seduta/${open ? open.id : await createEasyRun(today)}`);
+  };
 
   const tryStart = (kind: SessionKind) => {
     if (open) return nav(`/seduta/${open.id}`);
     const tpl = data.templates.find((t) => t.code === kind);
+    if (ath && kind !== 'MIN') return setReady(kind);
     const reason = legWarningFor(today, matches, settings);
-    if (reason && ath && kind === 'C') return setLegAsk({ kind, reason });
     if (reason && kind !== 'MIN' && tpl && templateLegSets(tpl.rows, data.exById) >= HEAVY_LEG_SETS) return setLegAsk({ kind, reason });
     start(kind);
   };
@@ -116,8 +124,11 @@ export default function Today() {
   const todayPlanned = week.find((d) => d.date === today)?.planned;
   const heroKind: SessionKind = focusMin ? 'MIN' : todayPlanned && todayPlanned !== 'gym' ? todayPlanned : nextKind;
   const heroTpl = data.templates.find((t) => t.code === heroKind);
-  const heroRun = ath && heroKind === 'C' ? nextRunWeek(sessions, settings.athletic!.start, today) : 0;
-  const heroEx = (heroTpl?.rows ?? []).map((r) => data.exById.get(r.exerciseId)?.name).filter(Boolean) as string[];
+  const heroRun = ath && heroKind === 'C' ? nextRunWeek(sessions, settings.athletic!.start, today, settings.calf) : 0;
+  const heroOpts = heroRun ? runOptsFor(settings.calf, sessions, settings.athletic!.start, today) : {};
+  const heroEasy = ath && heroKind === 'B' && athleticWeek(settings.athletic!.start, today) === ATHLETIC_WEEKS; // settimana 12
+  const heroRows = heroEasy ? [] : ath && heroKind !== 'MIN' ? todayRows(data, heroKind, today) : heroTpl?.rows ?? [];
+  const heroEx = heroRows.map((r) => data.exById.get(r.exerciseId)?.name).filter(Boolean) as string[];
   const prevMs = [0, ...[25, 50, 100, 150, 200, 250, 300, 365, 500, 750, 1000].filter((n) => n < (nextMs ?? 0))].pop() ?? 0;
   const todos: { to: string; icon: string; title: string; text: string; tone?: string }[] = [];
   if (reviewDue) todos.push({ to: `/revisioni?settimana=${reviewWeek}`, icon: '🪞', title: 'Revisione della domenica', text: '1 minuto: i numeri li ho già messi io' });
@@ -187,11 +198,11 @@ export default function Today() {
               <div className="text-xs uppercase tracking-widest font-bold opacity-70">
                 {gymDay || todayPlanned ? 'Oggi è giorno di palestra' : heroKind === 'MIN' ? 'Oggi basta presentarsi' : 'Prossima seduta'}
               </div>
-              {heroTpl && <div className="text-xs font-semibold opacity-70 whitespace-nowrap">~{heroRun ? runMinutes(runSteps(heroRun)) : estimateMin(heroTpl.rows)} min</div>}
+              {heroTpl && <div className="text-xs font-semibold opacity-70 whitespace-nowrap">~{heroEasy ? 25 : heroRun ? runMinutes(runSteps(heroRun, heroOpts)) : estimateMin(heroRows)} min</div>}
             </div>
-            <div className="text-[28px] leading-tight font-black mt-0.5">{heroKind === 'MIN' ? '👟 Mi metto solo le scarpe' : heroTpl?.name ?? KIND_LABEL[heroKind]}</div>
+            <div className="text-[28px] leading-tight font-black mt-0.5">{heroKind === 'MIN' ? '👟 Mi metto solo le scarpe' : heroEasy ? 'Corsa facile al posto della B' : heroTpl?.name ?? KIND_LABEL[heroKind]}</div>
             {plan && <div className="text-sm font-semibold mt-1">{planSentence(plan)}</div>}
-            {heroRun > 0 && <div className="text-sm mt-2 opacity-80 leading-snug">{runSummary(heroRun)}</div>}
+            {heroRun > 0 && <div className="text-sm mt-2 opacity-80 leading-snug">{runSummary(heroRun, heroOpts)}</div>}
             {heroEx.length > 0 && (
               <div className="text-sm mt-2 opacity-80 leading-snug">{heroEx.slice(0, 4).join(' · ')}{heroEx.length > 4 ? ` · +${heroEx.length - 4}` : ''}</div>
             )}
@@ -226,6 +237,7 @@ export default function Today() {
           </button>
         )}
 
+        <CalfTodayCard data={data} today={today} />
         {!open && !doneToday.length && <LegsIdleCard data={data} today={today} onStart={tryStart} />}
 
         {/* Settimana */}
@@ -349,17 +361,14 @@ export default function Today() {
         <LetterOverlay letter={settings.letterCurrent} reason={`Fermo da ${idleDays} giorni`} onClose={() => { setLetterClosed(true); setSetting('letterShownOn', today); }} />
       )}
       {extraOpen && <ExtraPicker open onClose={() => setExtraOpen(false)} data={data} today={today} />}
-      <Sheet open={!!legAsk} onClose={() => setLegAsk(null)} title={ath && legAsk?.kind === 'C' ? 'Corsa forte sconsigliata oggi' : 'Gambe pesanti sconsigliate oggi'}>
-        <p className="text-muted mb-4">{legAsk?.reason} {ath && legAsk?.kind === 'C' ? 'Sprint e ripetute oggi ti lascerebbero le gambe pesanti in campo.' : 'Ti propongo di fare solo la parte alta e arrivare fresco in campo.'}</p>
+      {ready && <ReadySheet kind={ready} data={data} today={today} onClose={() => setReady(null)} />}
+      <Sheet open={!!legAsk} onClose={() => setLegAsk(null)} title="Gambe pesanti sconsigliate oggi">
+        <p className="text-muted mb-4">{legAsk?.reason} Ti propongo di fare solo la parte alta e arrivare fresco in campo.</p>
         <div className="grid gap-2">
-          {ath && legAsk?.kind === 'C' ? (
-            <Button big variant="primary" onClick={() => { setLegAsk(null); startEasyRun(); }}>Corsa facile</Button>
-          ) : (
-            <Button big variant="primary" onClick={() => { const k = legAsk!.kind; setLegAsk(null); start(k, true); }}>
-              {legAsk ? KIND_LABEL[legAsk.kind] : ''} senza gambe
-            </Button>
-          )}
-          {legAsk?.kind !== 'B' && <Button big onClick={() => { setLegAsk(null); start('B', ath); }}>Fai la Seduta B (parte alta)</Button>}
+          <Button big variant="primary" onClick={() => { const k = legAsk!.kind; setLegAsk(null); start(k, true); }}>
+            {legAsk ? KIND_LABEL[legAsk.kind] : ''} senza gambe
+          </Button>
+          {legAsk?.kind !== 'B' && <Button big onClick={() => { setLegAsk(null); start('B'); }}>Fai la Seduta B (parte alta)</Button>}
           <Button variant="ghost" onClick={() => { const k = legAsk!.kind; setLegAsk(null); start(k); }}>Inizia comunque</Button>
         </div>
       </Sheet>

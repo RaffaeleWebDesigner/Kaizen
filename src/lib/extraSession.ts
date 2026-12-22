@@ -16,13 +16,14 @@ import { fmtNum, roundToStep } from './units';
  * Non contano nelle sedute della settimana e non toccano le progressioni di A, B e C.
  */
 
-export type ExtraType = 'pre_allenamento' | 'post_allenamento' | 'pre_partita' | 'post_partita';
+export type ExtraType = 'pre_allenamento' | 'post_allenamento' | 'pre_partita' | 'post_partita' | 'polpaccio';
 
 export const EXTRA_LABEL: Record<ExtraType, string> = {
   pre_allenamento: 'Pre-allenamento',
   post_allenamento: 'Post-allenamento',
   pre_partita: 'Pre-partita',
   post_partita: 'Post-partita',
+  polpaccio: 'Polpaccio',
 };
 
 export const EXTRA_HINT: Record<ExtraType, string> = {
@@ -30,6 +31,7 @@ export const EXTRA_HINT: Record<ExtraType, string> = {
   post_allenamento: 'Dopo il calcio: parte alta e prevenzione',
   pre_partita: 'Vigilia: zero gambe, parte alta senza esagerare',
   post_partita: 'Dopo la partita: parte alta, gambe solo per muoverle',
+  polpaccio: 'Solo il rinforzo del polpaccio, 10 minuti',
 };
 
 export type Level = 'normale' | 'leggero' | 'prevenzione';
@@ -76,7 +78,7 @@ const M: Record<string, string> = {
   goblet: 'quadricipiti glutei:.5 adduttori:.5', bulgaro: 'quadricipiti glutei', split: 'quadricipiti glutei:.5',
   affondi: 'quadricipiti glutei', step: 'quadricipiti glutei:.5', legext: 'quadricipiti', legcurl: 'femorali',
   rdl: 'femorali glutei', rdl_bil: 'femorali glutei', hipthrust: 'glutei femorali:.5', pullthrough: 'glutei femorali:.5',
-  calf: 'polpacci', squat_jump: 'quadricipiti glutei:.5 polpacci:.5', skater: 'glutei quadricipiti:.5 adduttori:.5',
+  calf: 'polpacci', calf_due: 'polpacci', calf_uno: 'polpacci', soleo: 'polpacci', calf_iso: 'polpacci', calf_iso_uno: 'polpacci', squat_jump: 'quadricipiti glutei:.5 polpacci:.5', skater: 'glutei quadricipiti:.5 adduttori:.5',
   nordic: 'femorali', copenhagen: 'adduttori core:.5', plank: 'core', plank_lat: 'core', knee: 'core', leg_raise: 'core',
   crunch_cavo: 'core', pallof: 'core', deadbug: 'core',
 };
@@ -114,7 +116,7 @@ const SLOTS: Record<Region, { normal: string[]; light: string[] }> = {
   glutei: { normal: ['hipthrust', 'pullthrough', 'step'], light: ['pullthrough'] },
   femorali: { normal: ['legcurl', 'rdl'], light: ['legcurl'] },
   adduttori: { normal: ['copenhagen'], light: ['copenhagen'] },
-  polpacci: { normal: ['calf'], light: ['calf'] },
+  polpacci: { normal: ['calf_iso', 'calf'], light: ['calf_iso', 'calf'] },
   core: { normal: ['pallof', 'deadbug', 'plank_lat', 'crunch_cavo', 'knee', 'plank'], light: ['deadbug', 'pallof', 'plank_lat', 'plank'] },
 };
 
@@ -124,6 +126,7 @@ const ORDER: Record<ExtraType, Region[]> = {
   post_partita: ['dorsali', 'petto', 'spalle', 'bicipiti', 'tricipiti', 'glutei', 'core'],
   pre_allenamento: ['petto', 'dorsali', 'spalle', 'tricipiti', 'bicipiti', 'femorali', 'core'],
   post_allenamento: ['dorsali', 'petto', 'femorali', 'adduttori', 'spalle', 'bicipiti', 'tricipiti', 'quadricipiti', 'glutei', 'polpacci', 'core'],
+  polpaccio: ['polpacci'], // si crea da sola in calfPlan.ts
 };
 
 const ISO = new Set(['croci_mac', 'croci_man', 'straight_pd', 'face', 'alzate', 'alzate_cavo', 'alzate_post', 'curl', 'curl_incl', 'hammer', 'curl_cavo', 'french_cavo', 'french_ez', 'pushdown', 'legext', 'legcurl', 'calf', 'pullthrough', 'crunch_cavo', 'pallof', 'pullover']);

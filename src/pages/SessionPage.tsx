@@ -71,7 +71,7 @@ export default function SessionPage() {
 
   const history = data.sessions.filter((x) => x.id !== s.id && x.date <= s.date);
   const legReason = legWarningFor(s.date, data.matches, data.settings);
-  const showLeg = !legDismissed && legReason && s.kind !== 'MIN' && logLegSets(s.exercises) >= HEAVY_LEG_SETS && s.status === 'in_progress';
+  const showLeg = !legDismissed && !s.check && legReason && s.kind !== 'MIN' && logLegSets(s.exercises) >= HEAVY_LEG_SETS && s.status === 'in_progress';
 
   // il piano di forza ha recuperi lunghi: l'avviso sul tempo arriva dopo
   const longMin = s.run ? runMinutes(s.run.steps) + 15 : athleticOn(data.settings, s.date) ? 65 : 45;
@@ -146,7 +146,7 @@ export default function SessionPage() {
           </Card>
         )}
 
-        {!s.run && <AthleticHint data={data} date={s.date} kind={s.kind} />}
+        {!s.run && <AthleticHint data={data} date={s.date} kind={s.kind} check={s.check} />}
         {s.run && <RunSession s={s} onChange={persist} />}
         {!s.run && s.exercises.length === 0 && (
           <Card><p className="text-muted">Nessun esercizio. Aggiungine uno qui sotto.</p></Card>

@@ -54,12 +54,12 @@ export default function RunSession({ s, onChange }: { s: Session; onChange: (s: 
     <div className="space-y-3">
       <Card>
         <div className="text-[11px] uppercase tracking-widest text-accent font-bold">{run.week ? `Corsa ${run.week} di 12` : 'Corsa facile'}</div>
-        <div className="font-bold text-lg leading-tight">{run.bike ? 'Ripetute sulla cyclette' : runSummary(run.week)}</div>
+        <div className="font-bold text-lg leading-tight">{runSummary(run.week, { ...run.opts, bike: run.bike })}</div>
         <p className="text-sm text-muted mt-1">
-          Circa {runMinutes(run.steps)} minuti. {run.week ? 'Nelle ripetute riesci a dire solo due o tre parole, con lo stesso ritmo dalla prima all’ultima.' : 'Serve a tenere le gambe sveglie, non a stancarti.'} Tieni lo schermo acceso: se si blocca, il suono non parte.
+          Circa {runMinutes(run.steps)} minuti. {run.week > 1 ? 'Nelle ripetute riesci a dire solo due o tre parole, con lo stesso ritmo dalla prima all’ultima.' : 'Ritmo tranquillo: non deve stancarti.'} Tieni lo schermo acceso: se si blocca, il suono non parte.
         </p>
-        {live && untouched && run.week > 0 && (
-          <Button className="w-full mt-3 text-sm" onClick={() => set({ ...run, bike: !run.bike, steps: runSteps(run.week, !run.bike) })}>
+        {live && untouched && run.week > 0 && !run.opts?.reduced && (
+          <Button className="w-full mt-3 text-sm" onClick={() => set({ ...run, bike: !run.bike, steps: runSteps(run.week, { ...run.opts, bike: !run.bike }) })}>
             {run.bike ? '🏃 Torna alla corsa' : '🚲 Piove o gambe a pezzi? Ripetute in cyclette'}
           </Button>
         )}

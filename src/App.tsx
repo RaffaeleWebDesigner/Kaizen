@@ -36,6 +36,7 @@ import RankPage from './pages/RankPage';
 import NoticeHost from './components/NoticeHost';
 import AccountPage from './pages/AccountPage';
 import SeasonPage from './pages/SeasonPage';
+import CalfPage from './pages/CalfPage';
 import SupplementsPage from './pages/SupplementsPage';
 
 /** Su iPhone: colonna centrale come sempre. Su iPad: spazio per la barra laterale e colonna più larga. */
@@ -92,6 +93,7 @@ export default function App() {
           <Route path="/successi" element={<SuccessesPage />} />
           <Route path="/obiettivi" element={<GoalsPage />} />
           <Route path="/rank" element={<RankPage />} />
+          <Route path="/polpaccio" element={<CalfPage />} />
           <Route path="/integratori" element={<SupplementsPage />} />
         </Routes>
       </Shell>
