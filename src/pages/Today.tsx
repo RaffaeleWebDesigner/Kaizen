@@ -214,7 +214,7 @@ export default function Today() {
         ) : (
           <Button className="w-full" onClick={() => setShowAll(true)}>Altre sedute (A, B, C)</Button>
         )}
-        {!open && !twice && (ath || athleticSoon(settings, today)) && (
+        {!open && (!twice || showAll) && (ath || athleticSoon(settings, today)) && (
           <button onClick={startEasyRun} className="w-full min-h-[48px] py-1.5 rounded-2xl text-sm font-semibold bg-surface2 border border-accent/40 text-accent active:scale-[0.98] transition">
             🏃 Corsa facile · 25-30 minuti
             {!ath && <span className="block text-xs font-normal text-muted">1-2 a settimana fino al piano forza e corsa, {fmtDateLong(settings.athletic!.start)}</span>}

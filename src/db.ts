@@ -115,6 +115,15 @@ export interface RunInfo {
   endAt: number | null; // fine del passo a tempo, null = fermo
   leftMs: number | null; // tempo rimasto quando è in pausa
   meters: number | null; // risultato del test Yo-Yo
+  watch?: RunWatch; // numeri copiati dall'orologio
+}
+
+export interface RunWatch {
+  km?: number | null; // corsa facile: distanza e tempo, il passo lo calcola l'app
+  sec?: number | null;
+  pace?: number | null; // ripetute: passo medio in secondi al km
+  bpm?: number | null; // battito medio
+  sprint30?: number | null; // miglior tempo sui 30 metri, in secondi
 }
 
 export interface Session {

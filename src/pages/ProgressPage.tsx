@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Card, Header } from '../components/ui';
+import { RunProgress } from '../components/RunGoals';
 import { useData } from '../lib/useData';
 import { exerciseHistory, monthStats, personalRecords, streak, weekStats, doneSessions } from '../lib/stats';
 import { addDays, diffDays, fmtDate, monthName, todayISO } from '../lib/dates';
@@ -45,6 +46,8 @@ export default function ProgressPage() {
           <Link to="/saltate"><Card className="p-3"><div className="font-semibold">Sedute saltate</div><div className="text-xs text-muted">motivi e nemico n.1</div></Card></Link>
           <Link to="/rank"><Card className="p-3"><div className="font-semibold">Rank</div><div className="text-xs text-muted">forza stimata</div></Card></Link>
         </div>
+
+        <RunProgress data={data} />
 
         <AgoCard sessions={data.sessions} today={today} start={data.settings.startDate} ago={ago} setAgo={setAgo} />
 

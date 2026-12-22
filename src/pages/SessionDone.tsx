@@ -4,6 +4,7 @@ import { SessionXpCard } from '../components/Game';
 import { KIND_LABEL } from '../db';
 import { sessionTitle } from '../lib/extraSession';
 import { runText } from '../lib/run';
+import { RunResult } from '../components/RunGoals';
 import { useData } from '../lib/useData';
 import { doneSessions } from '../lib/stats';
 import { DONE_LINES, pick } from '../lib/texts';
@@ -33,6 +34,7 @@ export default function SessionDone() {
         </div>
         {s.exercises.some((e) => e.pain) && <p className="text-sm text-danger mt-2">Hai segnato dolore: se continua, senti un medico o un fisioterapista.</p>}
       </Card>
+      {s.run && <RunResult session={s} sessions={data.sessions} />}
       <div className="grid gap-2">
         <Button big onClick={async () => (await copyText(await coachSummary('last'))) ? toast('Riepilogo copiato') : toast('Copia non riuscita')}>Copia riepilogo per il coach</Button>
         <Link to="/"><Button big variant="primary" className="w-full">Torna a Oggi</Button></Link>

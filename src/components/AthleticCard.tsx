@@ -4,6 +4,7 @@ import type { AppData } from '../lib/useData';
 import { ATHLETIC_NAME, ATHLETIC_PLAN, athleticOn, athleticWeek, resumeAthletic, stopAthletic, weekHint } from '../lib/athleticPlan';
 import { guideEntry } from '../lib/hypertrophyPlan';
 import { nextRunWeek, runSummary } from '../lib/run';
+import { RunGoalRows } from './RunGoals';
 import { fmtDateLong } from '../lib/dates';
 
 /** Riquadro del piano forza e corsa nella pagina Modelli: quando parte, cosa contiene, come tornare indietro. */
@@ -49,6 +50,10 @@ export function RunPreview({ data, today }: { data: AppData; today: string }) {
         <div className="text-[11px] uppercase text-accent font-bold">Prossima corsa · {week} di 12</div>
         <div className="font-semibold">{runSummary(week)}</div>
         <div className="text-xs text-muted">Si va avanti solo quando chiudi tutte le ripetute.</div>
+      </div>
+      <div className="bg-surface2 rounded-2xl p-3">
+        <div className="text-[11px] uppercase text-muted mb-1">Obiettivi di velocità</div>
+        <RunGoalRows sessions={data.sessions} />
       </div>
       {tests.length > 0 && (
         <div className="bg-surface2 rounded-2xl p-3 text-sm">

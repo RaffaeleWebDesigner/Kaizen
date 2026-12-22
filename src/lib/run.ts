@@ -1,4 +1,5 @@
 import { db, type RunInfo, type RunStep, type Session } from '../db';
+import { watchParts } from './runGoals';
 import { ATHLETIC_WEEKS, athleticWeek } from './athleticPlan';
 
 /**
@@ -141,6 +142,7 @@ export function runText(run: RunInfo): string {
     n('work') && work?.sec ? `${n('work')} × ${fmtSec(work.sec)}` : null,
     run.meters ? `test Yo-Yo ${run.meters} m` : null,
     run.bike ? 'cyclette' : null,
+    ...watchParts(run),
   ].filter(Boolean);
   return parts.join(' · ') || 'nessun passo completato';
 }

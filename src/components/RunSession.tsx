@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Card, NumInput, toast } from './ui';
 import type { RunInfo, RunStep, Session } from '../db';
+import { RunWatchCard } from './RunGoals';
 import { haptic, playBeep, playRestEnd, playSetDone, primeAudio } from '../lib/sound';
 import { pauseRun, runMinutes, runSteps, runSummary, startStep, stepDone, tickRun, yoyoBeeps } from '../lib/run';
 
@@ -96,6 +97,8 @@ export default function RunSession({ s, onChange }: { s: Session; onChange: (s: 
           <p className="text-sm text-muted">Bevi, cammina qualche minuto e chiudi con Fine seduta.</p>
         </Card>
       )}
+
+      {(!live || !step) && <RunWatchCard run={run} onChange={(watch) => set({ ...ref.current.run!, watch })} />}
 
       <Card>
         <h2 className="font-bold mb-2">Passi</h2>

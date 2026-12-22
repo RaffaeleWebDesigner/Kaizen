@@ -39,7 +39,12 @@ export async function seedPreview(): Promise<void> {
     const id = await createRun(addDays(monday, -1), 1, true);
     let run = (await db.sessions.get(id))!.run!;
     while (run.idx < run.steps.length) run = stepDone(run, 0);
-    await db.sessions.update(id, { status: 'done', durationMin: 35, feeling: 4, run: { ...run, meters: 920 } });
+    await db.sessions.update(id, { status: 'done', durationMin: 35, feeling: 4, run: { ...run, meters: 920, watch: { sprint30: 4.6 } } });
+    for (const [d, km, bpm] of [[-17, 3, 152], [-11, 3.06, 151], [-4, 3.1, 150]]) {
+      const easy = await createRun(addDays(monday, d), 0, true);
+      const r = (await db.sessions.get(easy))!.run!;
+      await db.sessions.update(easy, { status: 'done', durationMin: 27, run: { ...r, idx: r.steps.length, steps: r.steps.map((x) => ({ ...x, done: true })), watch: { km, sec: 1200, bpm } } });
+    }
   }
   await db.matches.add({ date: addDays(monday, 11), time: '21:00', venue: 'casa' });
   await db.measurements.add({ date: addDays(monday, -7), weight: 59.6, fatPct: 9.4 });
