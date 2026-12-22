@@ -2,6 +2,8 @@ import { db, type Exercise, type ExerciseLog, type Session, type SessionKind, ty
 import { suggestTarget, type RowLike } from './progression';
 import { getSettings, type AppSettings } from './settings';
 import { plateTotals } from './plates';
+import { athleticOn, athleticWeek, rowForWeek } from './athleticPlan';
+import { createRun, nextRunWeek } from './run';
 
 export function uid(): string {
   return Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
@@ -72,6 +74,8 @@ export async function buildLog(ex: Exercise, date: string, row?: Partial<Templat
   const exx = withBar(ex, settings);
   const target = suggestTarget(r, exx, exx.id!, hist.filter((s) => s.date <= date), date, {
     plateTotals: exx.isBarbell && exx.unit === 'kg' ? plateTotals(settings.plates) : undefined,
+    barWeight: exx.isBarbell ? exx.barWeight : null,
+    minRir: athleticOn(settings, date) ? 2 : undefined,
   });
   return makeLog(exx, r, target);
 }
@@ -79,6 +83,9 @@ export async function buildLog(ex: Exercise, date: string, row?: Partial<Templat
 /** Crea una nuova seduta (in corso o passata) dal modello. */
 export async function createSession(kind: SessionKind, date: string, opts: { past?: boolean; skipLegs?: boolean } = {}): Promise<number> {
   const history = await sessionHistory();
+  const settings = await getSettings();
+  const athletic = athleticOn(settings, date);
+  if (athletic && kind === 'C') return createRun(date, nextRunWeek(history, settings.athletic!.start, date), opts.past);
   const exercises: ExerciseLog[] = [];
   if (kind !== 'FREE') {
     const tpl = await db.templates.where('code').equals(kind).first();
@@ -86,7 +93,8 @@ export async function createSession(kind: SessionKind, date: string, opts: { pas
       const ex = await db.exercises.get(row.exerciseId);
       if (!ex || ex.archived) continue;
       if (opts.skipLegs && ex.group === 'gambe') continue;
-      exercises.push(await buildLog(ex, date, row, history));
+      const r = athletic && kind !== 'MIN' ? rowForWeek(row, ex, athleticWeek(settings.athletic!.start, date)) : row;
+      exercises.push(await buildLog(ex, date, r, history));
     }
   }
   const now = Date.now();

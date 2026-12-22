@@ -3,6 +3,7 @@ import { Button, Card, Confetti, CountUp, toast } from '../components/ui';
 import { SessionXpCard } from '../components/Game';
 import { KIND_LABEL } from '../db';
 import { sessionTitle } from '../lib/extraSession';
+import { runText } from '../lib/run';
 import { useData } from '../lib/useData';
 import { doneSessions } from '../lib/stats';
 import { DONE_LINES, pick } from '../lib/texts';
@@ -28,7 +29,7 @@ export default function SessionDone() {
       <Card className="mb-3">
         <div className="font-bold">{sessionTitle(s, KIND_LABEL[s.kind])}</div>
         <div className="text-sm text-muted">
-          {sets} serie fatte{s.durationMin ? ` · ${s.durationMin} min` : ''}{s.feeling ? ` · voto ${s.feeling}/5` : ''}
+          {s.run ? runText(s.run) : `${sets} serie fatte`}{s.durationMin ? ` · ${s.durationMin} min` : ''}{s.feeling ? ` · voto ${s.feeling}/5` : ''}
         </div>
         {s.exercises.some((e) => e.pain) && <p className="text-sm text-danger mt-2">Hai segnato dolore: se continua, senti un medico o un fisioterapista.</p>}
       </Card>

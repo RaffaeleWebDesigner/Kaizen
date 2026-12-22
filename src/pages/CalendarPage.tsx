@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button, Card, Header, Sheet, toast } from '../components/ui';
+import { runText } from '../lib/run';
 import { db, KIND_LABEL, type SessionKind } from '../db';
 import { sessionTitle } from '../lib/extraSession';
 import { useData, type AppData } from '../lib/useData';
@@ -149,7 +150,7 @@ function DaySheet({ date, data, onClose }: { date: string; data: AppData; onClos
                 <span className="text-sm text-muted">Dettaglio ›</span>
               </div>
               <div className="text-sm text-muted">
-                {s.exercises.map((e) => `${e.name} ${e.sets.filter((x) => x.done).length}×`).join(' · ')}
+                {s.run ? runText(s.run) : s.exercises.map((e) => `${e.name} ${e.sets.filter((x) => x.done).length}×`).join(' · ')}
               </div>
               {(s.durationMin || s.feeling) && <div className="text-xs text-muted mt-1">{s.durationMin ? `${s.durationMin} min` : ''}{s.feeling ? ` · voto ${s.feeling}/5` : ''}</div>}
             </Card>

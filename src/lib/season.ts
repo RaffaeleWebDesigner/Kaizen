@@ -126,10 +126,14 @@ function bestE1RM(list: Entry[]): number {
 // ---------- medaglie di forza ----------
 
 export const MEDAL_LIFTS = [
-  { key: 'panca', label: 'Panca piana' },
-  { key: 'bulgaro', label: 'Split squat bulgaro' },
-  { key: 'rdl', label: 'Stacco rumeno' },
+  { key: 'panca', alt: 'panca_piana_man', label: 'Panca piana' },
+  { key: 'bulgaro', alt: null, label: 'Split squat bulgaro' },
+  { key: 'rdl', alt: 'rdl_bil', label: 'Stacco rumeno' },
 ] as const;
+
+/** Ogni esercizio chiave vale in tutte e due le versioni (manubri o bilanciere): il carico è sempre il totale. */
+const liftIds = (exercises: Exercise[], l: (typeof MEDAL_LIFTS)[number]) =>
+  new Set([...idsFor(exercises, l.key), ...(l.alt ? idsFor(exercises, l.alt) : [])]);
 
 export interface MedalState {
   key: string;
@@ -152,8 +156,9 @@ function liftBaseline(ctx: SeasonCtx, ids: Set<number>, start: string): { value:
 export function medalStates(ctx: SeasonCtx, start: string): MedalState[] {
   const end = seasonEnd(start);
   const upTo = ctx.today < end ? ctx.today : end;
-  return MEDAL_LIFTS.map(({ key, label }) => {
-    const ids = idsFor(ctx.exercises, key);
+  return MEDAL_LIFTS.map((l) => {
+    const { key, label } = l;
+    const ids = liftIds(ctx.exercises, l);
     const base = liftBaseline(ctx, ids, start);
     if (!base) return { key, label, baseline: null, current: null, tier: 0, tierDates: [], next: 'Fai la prima seduta A: da lì parte la misura.' };
     const list = entries(ctx, ids, start, upTo);
@@ -203,8 +208,9 @@ export function bossStates(ctx: SeasonCtx, start: string): BossState[] {
     const to = addDays(from, 13);
     const refFrom = weekStart(start, b.week - 3);
     const window = new Map<string, Entry[]>();
-    const lifts = MEDAL_LIFTS.map(({ key, label }) => {
-      const ids = idsFor(ctx.exercises, key);
+    const lifts = MEDAL_LIFTS.map((l) => {
+      const { key, label } = l;
+      const ids = liftIds(ctx.exercises, l);
       let ref: number | null;
       if (b.final) ref = medals.find((m) => m.key === key)?.baseline ?? null;
       else {

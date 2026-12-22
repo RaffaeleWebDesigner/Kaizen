@@ -5,6 +5,7 @@ import { Button, Card, Sheet, inputCls, toast } from './ui';
 import { db, KIND_LABEL, type SessionKind } from '../db';
 import type { AppData } from '../lib/useData';
 import { legsIdle, weighIn, weightAdvice } from '../lib/bodyChecks';
+import { athleticOn } from '../lib/athleticPlan';
 import { templateLegSets } from '../lib/football';
 import { bmiOf } from '../lib/metrics';
 import { syncDerived } from '../lib/derived';
@@ -97,7 +98,7 @@ export function LegsIdleCard({ data, today, onStart }: { data: AppData; today: s
     <Card className="border-minima/60">
       <div className="font-black text-minima">🦵 Gambe ferme da {l.days} giorni</div>
       <div className="text-sm text-muted">
-        {l.lastDate ? `Ultima volta il ${fmtDate(l.lastDate)}. ` : ''}Per la parte alta non servono tante gambe, ma una seduta ogni 2 settimane le mantiene e ti aiuta in campo.
+        {l.lastDate ? `Ultima volta il ${fmtDate(l.lastDate)}. ` : ''}{athleticOn(data.settings, today) ? 'Per un esterno la seduta di gambe pesanti è quella da non saltare: una a settimana.' : 'Per la parte alta non servono tante gambe, ma una seduta ogni 2 settimane le mantiene e ti aiuta in campo.'}
       </div>
       <Button className="w-full mt-3" onClick={() => onStart(kind)}>Inizia {tpl?.name ?? KIND_LABEL[kind]}</Button>
     </Card>

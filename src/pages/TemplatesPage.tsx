@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Button, Card, Confirm, Header, toast } from '../components/ui';
 import { db, GROUP_LABEL } from '../db';
+import { AthleticPlanCard } from '../components/AthleticCard';
+import { todayISO } from '../lib/dates';
 import { useData } from '../lib/useData';
 import { PLAN, PLAN_ID, PLAN_NAME, applyPlan, guideEntry, restorePlan } from '../lib/hypertrophyPlan';
 
@@ -17,12 +19,15 @@ export default function TemplatesPage() {
   const [ask, setAsk] = useState<'apply' | 'restore' | null>(null);
   if (!data) return null;
   const applied = plan?.applied?.id === PLAN_ID;
+  const athleticApplied = !!data.settings.athletic?.applied; // con il piano nuovo attivo la scheda calcio non si tocca da qui
   const templates = [...data.templates].sort((a, b) => ORDER.indexOf(a.code) - ORDER.indexOf(b.code));
   const catalog = data.exercises.filter((e) => !e.archived).sort((a, b) => a.group.localeCompare(b.group) || a.name.localeCompare(b.name));
   return (
     <div className="pb-nav">
       <Header title="Modelli di seduta" back="/altro" />
       <div className="p-4 space-y-3">
+        <AthleticPlanCard data={data} today={todayISO()} />
+        {!athleticApplied && (
         <Card className={applied ? 'border-accent/40' : ''}>
           <h2 className="font-bold text-lg">{PLAN_NAME}</h2>
           <p className="text-sm text-muted mb-2">
@@ -45,6 +50,7 @@ export default function TemplatesPage() {
             <Button variant="primary" className="w-full" onClick={() => setAsk('apply')}>Usa questa scheda</Button>
           )}
         </Card>
+        )}
         <Confirm open={ask === 'apply'} title="Usare la nuova scheda?" confirmLabel="Usa la scheda"
           text="I modelli A, B e C diventano quelli della scheda. Le sedute già fatte e i progressi restano tutti. I modelli di adesso vengono salvati e puoi rimetterli quando vuoi."
           onClose={() => setAsk(null)} onConfirm={async () => { await applyPlan(); toast('Nuova scheda attiva'); }} />
@@ -58,6 +64,7 @@ export default function TemplatesPage() {
                 <h2 className="font-bold text-lg">{t.name}</h2>
                 <span className="text-accent text-sm shrink-0 whitespace-nowrap">Modifica ›</span>
               </div>
+              {!t.rows.length && <p className="text-sm text-muted">Corsa con sprint e ripetute: i tempi li dà l’app, settimana per settimana.</p>}
               <ul className="text-sm text-muted space-y-0.5">
                 {t.rows.map((r, i) => {
                   const ex = data.exById.get(r.exerciseId);

@@ -11,11 +11,15 @@ export interface RowLike {
   startLoad: number;
 }
 
-type ExLike = Pick<Exercise, 'type' | 'increment' | 'stackStep' | 'bodyweight' | 'unit'>;
+type ExLike = Pick<Exercise, 'type' | 'increment' | 'stackStep' | 'bodyweight' | 'unit'> & Partial<Pick<Exercise, 'isBarbell'>>;
 
 export interface ProgressionOpts {
   /** Carichi di soli dischi possibili con l'inventario (per gli esercizi col bilanciere). */
   plateTotals?: number[];
+  /** Margine minimo per salire (il piano di forza vuole 2 ripetizioni in canna). */
+  minRir?: number;
+  /** Peso del bilanciere, per convertire il carico quando cambia la fascia. */
+  barWeight?: number | null;
 }
 
 /** Ultimo registro di un esercizio nelle sedute fatte (ordinate dalla più recente). */
@@ -42,11 +46,12 @@ export const MIN_RIR_TO_PROGRESS = 1;
  * history: sedute (qualsiasi stato) ordinate dalla più recente.
  */
 export function suggestTarget(row: RowLike, ex: ExLike, exerciseId: number, history: Session[], today: string, opts: ProgressionOpts = {}): Target {
-  const done = history.filter((s) => s.status === 'done' && !s.extra && s.date <= today);
+  const done = history.filter((s) => s.status === 'done' && !s.extra && !s.run && s.date <= today); // le corse non accorciano la pausa dai pesi
   const prev = lastLogOf(done, exerciseId, undefined);
   const sets = row.sets;
   const totals = opts.plateTotals && opts.plateTotals.length > 1 ? opts.plateTotals : null;
   const step = ex.stackStep || ex.increment;
+  const minRir = opts.minRir ?? MIN_RIR_TO_PROGRESS;
   const unit = ex.type === 'time' ? 's' : ex.unit;
 
   const lighter = (load: number) => {
@@ -64,7 +69,9 @@ export function suggestTarget(row: RowLike, ex: ExLike, exerciseId: number, hist
       reps: row.repMin,
       load: row.startLoad,
       kind: 'first',
-      message: 'Prima volta: parti dal minimo della fascia e tieni 2-3 ripetizioni di margine.',
+      message: ex.isBarbell && row.startLoad === 0
+        ? 'Prima volta: solo il bilanciere, senza dischi. Se è facile aggiungi peso e tieni 2-3 ripetizioni di margine.'
+        : 'Prima volta: parti dal minimo della fascia e tieni 2-3 ripetizioni di margine.',
     };
   }
 
@@ -85,6 +92,27 @@ export function suggestTarget(row: RowLike, ex: ExLike, exerciseId: number, hist
       message: stall.painStreak
         ? 'Dolore in 2 sedute di fila su questo esercizio: oggi sostituiscilo con una variante. Se continua, senti un medico o un fisioterapista.'
         : "Nessuna progressione: l'ultima volta hai segnato dolore. Se torna, fermati e sostituisci l'esercizio.",
+    };
+  }
+
+  // fascia abbassata (es. da 8-12 a 4-6): stesso sforzo con meno ripetizioni e più carico, dal massimale stimato
+  if (ex.type !== 'time' && level > row.repMax) {
+    const bar = opts.barWeight ?? 0;
+    const max = (load + bar) * (1 + (level + (log.rir ?? 0)) / 30);
+    let raw = max / (1 + (row.repMin + 3) / 30) - bar; // 3 ripetizioni di margine
+    if (gap > RESTART_GAP_DAYS) raw *= 0.9;
+    let next = totals ? nearestPlatesTotal(raw, totals, raw) : Math.floor(raw / step + 1e-9) * step;
+    if (ex.bodyweight || gap > RESTART_GAP_DAYS) next = ex.bodyweight ? load : Math.max(0, next);
+    else next = Math.max(load, next);
+    next = Math.round(next * 100) / 100;
+    return {
+      sets,
+      reps: ex.bodyweight ? row.repMax : row.repMin,
+      load: next,
+      kind: next > load ? 'load' : 'same',
+      message: ex.bodyweight
+        ? `Fascia nuova, ${row.repMin}-${row.repMax} ripetizioni: parti da ${row.repMax}. Se le chiudi con margine, la prossima volta aggiungi zavorra.`
+        : `Fascia nuova, ${row.repMin}-${row.repMax} ripetizioni: carico calcolato dalla tua ultima volta, con 3 ripetizioni di margine.`,
     };
   }
 
@@ -153,7 +181,10 @@ export function suggestTarget(row: RowLike, ex: ExLike, exerciseId: number, hist
   if (log.rir === null || log.rir === undefined) {
     return { sets, reps: level, load, kind: 'same', message: 'RIR non segnato la volta scorsa: stesso obiettivo. Segnalo oggi e la prossima si sale.' };
   }
-  if (log.rir < MIN_RIR_TO_PROGRESS) {
+  if (log.rir < minRir && log.rir > 0) {
+    return { sets, reps: level, load, kind: 'same', message: `RIR ${log.rir} la volta scorsa: per la forza ne servono almeno ${minRir}. Stesso obiettivo, più pulito.` };
+  }
+  if (log.rir < minRir) {
     return { sets, reps: level, load, kind: 'same', message: 'Cedimento (RIR 0) la volta scorsa: stesso obiettivo, per consolidarlo. Punta a chiudere con 1-2 ripetizioni in canna.' };
   }
   if (level < row.repMax) {

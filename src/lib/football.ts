@@ -1,4 +1,6 @@
 import type { DayMark, ExerciseLog, Match, TemplateRow, Exercise } from '../db';
+import { athleticLegWarning, athleticOn } from './athleticPlan';
+import type { AppSettings } from './settings';
 import { addDays, mondayOf, weekDays, weekdayMon, dayName } from './dates';
 
 export interface FootballEvent {
@@ -71,6 +73,11 @@ export function legWarning(date: string, matches: Match[]): string | null {
   const friday = addDays(mondayOf(date), 4);
   if ((wd === 1 || wd === 3) && matchDates.has(friday)) return 'Questa settimana giochi venerdì.';
   return null;
+}
+
+/** Avviso gambe giusto per la scheda attiva in quella data. */
+export function legWarningFor(date: string, matches: Match[], settings: AppSettings): string | null {
+  return athleticOn(settings, date) ? athleticLegWarning(date, matches) : legWarning(date, matches);
 }
 
 export interface DaySuggestion {

@@ -10,13 +10,17 @@ import { haptic, playSessionDone, playSetDone } from '../lib/sound';
 import { ExercisePicker } from './TemplateEdit';
 import { db, GROUP_LABEL, KIND_LABEL, type ExerciseLog, type Session } from '../db';
 import { sessionTitle } from '../lib/extraSession';
+import RunSession from '../components/RunSession';
+import { AthleticHint } from '../components/AthleticCard';
+import { athleticOn } from '../lib/athleticPlan';
+import { runMinutes } from '../lib/run';
 import { ExtraWhy } from '../components/ExtraSession';
 import { useData, type AppData } from '../lib/useData';
 import { lastLogOf } from '../lib/progression';
 import { buildLog } from '../lib/sessionUtils';
 import { fmtLoad, fmtLoadFull, fmtNum, fmtReps } from '../lib/units';
 import { fmtDate, fmtDateLong } from '../lib/dates';
-import { HEAVY_LEG_SETS, legWarning, logLegSets } from '../lib/football';
+import { HEAVY_LEG_SETS, legWarningFor, logLegSets } from '../lib/football';
 
 export default function SessionPage() {
   const { id } = useParams();
@@ -66,8 +70,11 @@ export default function SessionPage() {
     persist({ ...s, exercises: s.exercises.map((e) => (e.uid === uid ? { ...e, ...patch } : e)) });
 
   const history = data.sessions.filter((x) => x.id !== s.id && x.date <= s.date);
-  const legReason = legWarning(s.date, data.matches);
+  const legReason = legWarningFor(s.date, data.matches, data.settings);
   const showLeg = !legDismissed && legReason && s.kind !== 'MIN' && logLegSets(s.exercises) >= HEAVY_LEG_SETS && s.status === 'in_progress';
+
+  // il piano di forza ha recuperi lunghi: l'avviso sul tempo arriva dopo
+  const longMin = s.run ? runMinutes(s.run.steps) + 15 : athleticOn(data.settings, s.date) ? 65 : 45;
 
   const startRest = (log: ExerciseLog) => {
     primeAudio();
@@ -113,7 +120,7 @@ export default function SessionPage() {
         }
       />
       {/* iPad in orizzontale: a sinistra gli esercizi, a destra timer grande e guida dell'esercizio in corso */}
-      <div className="wide:grid wide:grid-cols-[minmax(0,1fr)_400px] wide:gap-2 wide:items-start">
+      <div className={s.run ? 'wide:max-w-2xl wide:mx-auto' : "wide:grid wide:grid-cols-[minmax(0,1fr)_400px] wide:gap-2 wide:items-start"}>
       <div className="p-4 space-y-3">
         {shoes && isLive && s.kind === 'MIN' && (
           <Card className="border-accent/50">
@@ -123,9 +130,9 @@ export default function SessionPage() {
         )}
         {s.extra && <ExtraWhy info={s.extra} />}
         {!isLive && <p className="text-sm text-muted">{s.status === 'done' ? 'Stai modificando una seduta salvata' : 'Seduta registrata a posteriori'} · {fmtDateLong(s.date)}</p>}
-        {isLive && elapsedMin !== null && elapsedMin >= 45 && (
+        {isLive && elapsedMin !== null && elapsedMin >= longMin && (
           <Card className="border-accent/50">
-            <p className="text-sm">Sei a {elapsedMin} minuti. La seduta ideale sta sotto i 45: chiudi qui senza rimpianti, il resto è per la prossima volta.</p>
+            <p className="text-sm">Sei a {elapsedMin} minuti. La seduta ideale sta sotto i {longMin}: chiudi qui senza rimpianti, il resto è per la prossima volta.</p>
           </Card>
         )}
         {showLeg && (
@@ -139,7 +146,9 @@ export default function SessionPage() {
           </Card>
         )}
 
-        {s.exercises.length === 0 && (
+        {!s.run && <AthleticHint data={data} date={s.date} kind={s.kind} />}
+        {s.run && <RunSession s={s} onChange={persist} />}
+        {!s.run && s.exercises.length === 0 && (
           <Card><p className="text-muted">Nessun esercizio. Aggiungine uno qui sotto.</p></Card>
         )}
 
@@ -160,7 +169,7 @@ export default function SessionPage() {
           </div>
         ))}
 
-        <Button big className="w-full" onClick={() => setPicker(true)}>+ Aggiungi esercizio</Button>
+        {!s.run && <Button big className="w-full" onClick={() => setPicker(true)}>+ Aggiungi esercizio</Button>}
 
         <Field label="Note generali sulla seduta">
           <NotesBox value={s.notes} onSave={(notes) => persist({ ...s, notes })} />
@@ -171,7 +180,7 @@ export default function SessionPage() {
         </Button>
         <Button variant="ghost" className="w-full" onClick={() => setDiscard(true)}>Elimina seduta</Button>
       </div>
-      <SidePanel s={s} data={data} history={history} timer={timer} setTimer={setTimer} onRest={startRest} elapsedMin={elapsedMin} />
+      {!s.run && <SidePanel s={s} data={data} history={history} timer={timer} setTimer={setTimer} onRest={startRest} elapsedMin={elapsedMin} />}
       </div>
 
       <RestTimer timer={timer} onChange={setTimer} />

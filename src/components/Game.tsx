@@ -109,7 +109,7 @@ export function SessionXpCard({ sessionId }: { sessionId: number }) {
   const pctBefore = lvBefore < x.level ? 0 : Math.max(0, (x.into - s.total) / x.need);
   const rows = [
     { l: s.kind === 'MIN' ? 'Seduta minima: ti sei presentato' : 'Seduta completata', v: s.base },
-    { l: `${s.sets} serie fatte`, v: s.sets * XP.set },
+    ...(s.sets ? [{ l: `${s.sets} serie fatte`, v: s.sets * XP.set }] : []), // la corsa non ha serie
     ...s.records.map((r) => ({ l: `🔥 Record: ${r}`, v: XP.record })),
   ];
   return (

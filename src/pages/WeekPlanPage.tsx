@@ -8,8 +8,11 @@ import { KIND_LABEL, type SessionKind } from '../db';
 import { useData } from '../lib/useData';
 import { addDays, dayName, fmtDate, mondayOf, todayISO } from '../lib/dates';
 import { estimateMin, nextKindOf, weekPlan } from '../lib/week';
-import { legWarning, matchTime } from '../lib/football';
+import { legWarningFor, matchTime } from '../lib/football';
 import { createSession } from '../lib/sessionUtils';
+import { ATHLETIC_PLAN, athleticOn } from '../lib/athleticPlan';
+import { RunPreview } from '../components/AthleticCard';
+import { nextRunWeek, runMinutes, runSteps } from '../lib/run';
 import { PLAN } from '../lib/hypertrophyPlan';
 import WeekStrip from '../components/WeekStrip';
 import ExerciseGuide from '../components/ExerciseGuide';
@@ -30,7 +33,9 @@ export default function WeekPlanPage() {
   const next = nextKindOf(data.sessions);
   const shown = kind ?? next;
   const tpl = data.templates.find((t) => t.code === shown);
-  const focus = PLAN.find((p) => p.code === shown)?.focus;
+  const ath = athleticOn(data.settings, today);
+  const isRun = ath && shown === 'C';
+  const focus = (ath ? ATHLETIC_PLAN : PLAN).find((p) => p.code === shown)?.focus;
   const open = data.sessions.find((s) => s.status === 'in_progress');
   const sel = days.find((d) => d.date === day) ?? null;
   const setExtra = async (date: string, v: SessionKind | 'riposo' | null) => {
@@ -41,7 +46,7 @@ export default function WeekPlanPage() {
 
   const start = async () => {
     if (open) return nav(`/seduta/${open.id}`);
-    if (shown !== 'MIN' && legWarning(today, data.matches)) { toast('Oggi c’è il calcio vicino: parti da Oggi, ti propongo la versione senza gambe'); return nav('/'); }
+    if (shown !== 'MIN' && legWarningFor(today, data.matches, data.settings)) { toast('Oggi c’è il calcio vicino: parti da Oggi, ti propongo la versione senza gambe'); return nav('/'); }
     const id = await createSession(shown, today);
     nav(`/seduta/${id}`);
   };
@@ -121,8 +126,9 @@ export default function WeekPlanPage() {
                 <h2 className="font-bold text-lg leading-tight">{tpl.name}</h2>
                 {focus && <p className="text-sm text-muted">{focus}</p>}
               </div>
-              <span className="text-xs text-muted whitespace-nowrap mt-1">~{estimateMin(tpl.rows)} min</span>
+              <span className="text-xs text-muted whitespace-nowrap mt-1">~{isRun ? runMinutes(runSteps(nextRunWeek(data.sessions, data.settings.athletic!.start, today))) : estimateMin(tpl.rows)} min</span>
             </div>
+            {isRun && <RunPreview data={data} today={today} />}
             <div className="mt-3 divide-y divide-line">
               {tpl.rows.map((r, i) => {
                 const ex = data.exById.get(r.exerciseId);
@@ -143,9 +149,9 @@ export default function WeekPlanPage() {
               })}
             </div>
             <Button big variant="primary" className="w-full mt-3 flex items-center justify-center gap-2" onClick={start}>
-              <IconPlay size={20} /> {open ? 'Riprendi la seduta in corso' : `Inizia ${KIND_LABEL[shown]}`}
+              <IconPlay size={20} /> {open ? 'Riprendi la seduta in corso' : isRun ? 'Inizia la corsa' : `Inizia ${KIND_LABEL[shown]}`}
             </Button>
-            <Link to={`/modelli/${shown}`} className="block text-center text-sm text-muted mt-3">Modifica questa seduta</Link>
+            {!isRun && <Link to={`/modelli/${shown}`} className="block text-center text-sm text-muted mt-3">Modifica questa seduta</Link>}
           </Card>
         )}
         {data.matches.filter((m) => matchTime(m).getTime() > Date.now()).length === 0 && (

@@ -168,6 +168,8 @@ export function fatigueOf(input: Pick<ExtraInput, 'type' | 'date' | 'sessions' |
     if (s.status !== 'done') continue;
     const d = diffDays(input.date, s.date);
     if (d < 0 || d > 6) continue;
+    // la corsa stanca le gambe come un allenamento di calcio
+    if (s.run) for (const r of LEGS) recent[r] += (s.run.week ? 5 : 2) * recency(d);
     for (const log of s.exercises) {
       if (log.stopped) continue;
       const n = log.sets.filter((x) => x.done).length || (s.status === 'done' ? log.sets.length : 0);
@@ -421,6 +423,7 @@ export async function createExtraSession(type: ExtraType, date: string): Promise
   });
 }
 
-export function sessionTitle(s: Pick<Session, 'kind' | 'extra'>, fallback: string): string {
+export function sessionTitle(s: Pick<Session, 'kind' | 'extra' | 'run'>, fallback: string): string {
+  if (s.run) return s.run.week ? 'Corsa' : 'Corsa facile';
   return s.extra ? `Extra · ${EXTRA_LABEL[s.extra.type]}` : fallback;
 }

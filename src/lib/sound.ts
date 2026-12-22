@@ -180,3 +180,8 @@ export function playSessionDone() {
 export function haptic(pattern: number | number[] = 15) {
   try { navigator.vibrate?.(pattern); } catch { /* iPhone non vibra da web */ }
 }
+
+/** Segnali del test Yo-Yo: n bip acuti ravvicinati. */
+export function playBeep(n: number) {
+  play((c, t) => { for (let i = 0; i < n; i++) tone(c, t + i * 0.16, 1000, 0.13, 0.5, 'square'); });
+}

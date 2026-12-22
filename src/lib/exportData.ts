@@ -1,6 +1,8 @@
 import { db, TABLES, KIND_LABEL, type Session, type DayMark } from '../db';
 import { fmtDate, mondayOf, addDays, todayISO } from './dates';
 import { fmtLoad, fmtNum, totalLoad } from './units';
+import { runText } from './run';
+import { sessionTitle } from './extraSession';
 import { getSettings, setSetting } from './settings';
 import { goalProgress, loadGoalCtx } from './goals';
 import { enemySentence, LABEL_TEXT, stallReport, verifySuccess } from './derived';
@@ -43,6 +45,8 @@ export async function downloadBackup() {
   await setSetting('lastBackupAt', Date.now());
 }
 
+const runDone = (s: Session) => s.run!.steps.some((x) => x.done);
+
 const csvCell = (v: unknown) => {
   const s = v === null || v === undefined ? '' : String(v);
   return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
@@ -54,6 +58,8 @@ export async function sessionsCSV(): Promise<string> {
   const head = ['data', 'seduta', 'durata_min', 'voto', 'esercizio', 'gruppo', 'serie', 'ripetizioni_o_secondi', 'carico', 'unita', 'peso_bilanciere', 'carico_totale', 'fatta', 'rir', 'dolore', 'note_esercizio', 'note_seduta'];
   const lines = [head.join(';')];
   for (const s of sessions) {
+    // la corsa non ha serie: una riga sola con il riassunto
+    if (s.run) lines.push([s.date, sessionTitle(s, KIND_LABEL[s.kind]), s.durationMin ?? '', s.feeling ?? '', runText(s.run), '', '', '', '', '', '', '', runDone(s) ? 'sì' : 'no', '', 'no', '', s.notes].map(csvCell).join(';'));
     for (const e of s.exercises) {
       e.sets.forEach((set, i) => {
         lines.push([
@@ -70,7 +76,8 @@ export async function sessionsCSV(): Promise<string> {
 function sessionMarkdown(s: Session): string {
   const out: string[] = [];
   const meta = [s.durationMin ? `${s.durationMin} min` : null, s.feeling ? `voto ${s.feeling}/5` : null].filter(Boolean).join(', ');
-  out.push(`### ${KIND_LABEL[s.kind]} · ${fmtDate(s.date)}${meta ? ` (${meta})` : ''}`);
+  out.push(`### ${sessionTitle(s, KIND_LABEL[s.kind])} · ${fmtDate(s.date)}${meta ? ` (${meta})` : ''}`);
+  if (s.run) out.push(`- **Corsa**: ${runText(s.run)}`);
   for (const e of s.exercises) {
     const sets = e.sets
       .map((x) => `${e.type === 'time' ? `${x.reps}"` : x.reps}${fmtLoad(e, x.load) ? ` × ${fmtLoad(e, x.load)}` : ''}${x.done ? '' : ' (non fatta)'}`)

@@ -5,6 +5,8 @@
 import { db } from './db';
 import { createSession } from './lib/sessionUtils';
 import { setSetting } from './lib/settings';
+import { ensureAthletic } from './lib/athleticPlan';
+import { createRun, stepDone } from './lib/run';
 import { applyPlan } from './lib/hypertrophyPlan';
 import { addDays, mondayOf, todayISO } from './lib/dates';
 
@@ -21,7 +23,7 @@ export async function seedPreview(): Promise<void> {
   const plan: [number, 'A' | 'B' | 'C' | 'MIN'][] = [[-21, 'A'], [-20, 'B'], [-15, 'C'], [-14, 'A'], [-13, 'B'], [-8, 'C'], [-7, 'A'], [-6, 'MIN'], [-1, 'C']];
   for (const [d, kind] of plan) {
     const date = addDays(monday, d);
-    if (date >= today) continue;
+    if (date >= today || (d === -1 && !location.search.includes('prima'))) continue;
     const id = await createSession(kind, date, { past: true });
     const s = await db.sessions.get(id);
     if (!s) continue;
@@ -30,8 +32,15 @@ export async function seedPreview(): Promise<void> {
       exercises: s.exercises.map((e) => ({ ...e, sets: e.sets.map((x) => ({ ...x, done: true })) })),
     });
   }
-  // settimana di Raffa: venerdì niente partita (squalifica), quindi venerdì C e domenica di nuovo A
-  await setSetting('weekExtras', { [addDays(monday, 4)]: 'C', [addDays(monday, 6)]: 'A' });
+  // piano forza e corsa: nell'anteprima è già alla seconda settimana (?prima = come sarà fino al 10 gennaio)
+  if (!location.search.includes('prima')) {
+    await setSetting('athletic', { start: addDays(monday, -7) });
+    await ensureAthletic(today);
+    const id = await createRun(addDays(monday, -1), 1, true);
+    let run = (await db.sessions.get(id))!.run!;
+    while (run.idx < run.steps.length) run = stepDone(run, 0);
+    await db.sessions.update(id, { status: 'done', durationMin: 35, feeling: 4, run: { ...run, meters: 920 } });
+  }
   await db.matches.add({ date: addDays(monday, 11), time: '21:00', venue: 'casa' });
   await db.measurements.add({ date: addDays(monday, -7), weight: 59.6, fatPct: 9.4 });
   // stagione iniziata 3 settimane fa: si vede il primo boss in campo

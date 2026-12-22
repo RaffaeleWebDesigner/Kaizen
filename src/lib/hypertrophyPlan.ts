@@ -3,7 +3,7 @@ import { idFromKey } from '../sync/ids';
 import { GUIDE, findExercise, type GuideEntry } from './exerciseGuide';
 
 /** Riga della scheda: chiave della guida, serie, fascia di ripetizioni, carico di partenza, recupero. */
-type PlanRow = [key: string, sets: number, repMin: number, repMax: number, startLoad: number, restSec: number];
+export type PlanRow = [key: string, sets: number, repMin: number, repMax: number, startLoad: number, restSec: number];
 
 export const PLAN_ID = 'calcio-forza-12';
 export const PLAN_NAME = 'Scheda Forza, muscolo e calcio · 12 settimane (v3)';
@@ -118,10 +118,10 @@ export interface PlanBackup {
 }
 
 /** Trova o crea gli esercizi della scheda e ne restituisce gli id (dentro una transazione su exercises). */
-async function planExerciseIds(): Promise<Record<string, number>> {
+export async function planExerciseIds(plan: { rows: PlanRow[] }[] = PLAN): Promise<Record<string, number>> {
   const all = await db.exercises.toArray();
   const ids: Record<string, number> = {};
-  for (const p of PLAN) {
+  for (const p of plan) {
     for (const [key] of p.rows) {
       const g = guideEntry(key);
       let ex = findExercise(all, g);

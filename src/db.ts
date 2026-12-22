@@ -99,6 +99,24 @@ export interface ExerciseLog {
   target: Target | null;
 }
 
+/** Un passo della corsa: a tempo (sec) oppure da chiudere con un tocco (sprint, test). */
+export interface RunStep {
+  kind: 'warm' | 'sprint' | 'rest' | 'work' | 'easy' | 'test' | 'cool';
+  label: string;
+  sec: number | null;
+  done: boolean;
+}
+
+export interface RunInfo {
+  week: number; // settimana del piano, 0 = corsa facile
+  bike: boolean; // fatta sulla cyclette
+  steps: RunStep[];
+  idx: number; // passo in corso
+  endAt: number | null; // fine del passo a tempo, null = fermo
+  leftMs: number | null; // tempo rimasto quando è in pausa
+  meters: number | null; // risultato del test Yo-Yo
+}
+
 export interface Session {
   id?: number;
   date: string; // YYYY-MM-DD locale
@@ -112,6 +130,8 @@ export interface Session {
   exercises: ExerciseLog[];
   /** seduta extra (pre/post allenamento o partita): non conta nella settimana né nelle progressioni */
   extra?: import('./lib/extraSession').ExtraInfo;
+  /** corsa del piano forza e corsa: al posto degli esercizi ci sono i passi */
+  run?: RunInfo;
 }
 
 export type DayMarkType = 'skipped' | 'sick' | 'training_cancelled' | 'holiday';
