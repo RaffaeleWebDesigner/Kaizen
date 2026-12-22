@@ -20,6 +20,8 @@ export interface ProgressionOpts {
   minRir?: number;
   /** Niente aumenti oggi: gambe con il giallo, o ultima volta in versione ridotta. */
   hold?: boolean;
+  /** Esercizi a corpo libero che in cima alla fascia salgono con la zavorra: passo in kg. */
+  addWeight?: number;
   /** Peso del bilanciere, per convertire il carico quando cambia la fascia. */
   barWeight?: number | null;
 }
@@ -52,7 +54,7 @@ export function suggestTarget(row: RowLike, ex: ExLike, exerciseId: number, hist
   const prev = lastLogOf(done, exerciseId, undefined);
   const sets = row.sets;
   const totals = opts.plateTotals && opts.plateTotals.length > 1 ? opts.plateTotals : null;
-  const step = ex.stackStep || ex.increment;
+  const step = ex.stackStep || ex.increment || opts.addWeight || 1;
   const minRir = opts.minRir ?? MIN_RIR_TO_PROGRESS;
   const unit = ex.type === 'time' ? 's' : ex.unit;
 
@@ -87,7 +89,7 @@ export function suggestTarget(row: RowLike, ex: ExLike, exerciseId: number, hist
   if (log.pain) {
     return {
       sets,
-      reps: level,
+      reps: Math.min(level, row.repMax), // la fascia può essersi abbassata dall'ultima volta
       load,
       kind: 'pain',
       advice: stall.painStreak ? 'doctor_substitute' : undefined,
@@ -123,8 +125,9 @@ export function suggestTarget(row: RowLike, ex: ExLike, exerciseId: number, hist
     let newReps = level;
     if (ex.type === 'time') {
       newReps = Math.max(row.repMin, roundToStep(level * 0.9, 5));
-    } else if (ex.bodyweight && load === 0) {
+    } else if (ex.bodyweight) {
       newReps = Math.max(1, level - 1);
+      newLoad = lighter(load);
     } else {
       newLoad = lighter(load);
     }
@@ -150,7 +153,7 @@ export function suggestTarget(row: RowLike, ex: ExLike, exerciseId: number, hist
   if (stall.stalled && !stall.deloadDone) {
     const dl = ex.type === 'time' ? load : lighter(load);
     // a corpo libero togli almeno 1 ripetizione, altrimenti con poche ripetizioni lo scarico non cambia nulla
-    const dr = ex.type === 'time' || (ex.bodyweight && load === 0) ? Math.max(1, Math.min(level - 1, Math.round(level * 0.9))) : level;
+    const dr = ex.type === 'time' || ex.bodyweight ? Math.max(1, Math.min(level - 1, Math.round(level * 0.9))) : level;
     return {
       sets,
       reps: dr,
@@ -190,12 +193,12 @@ export function suggestTarget(row: RowLike, ex: ExLike, exerciseId: number, hist
     return { sets, reps: level, load, kind: 'same', message: 'Cedimento (RIR 0) la volta scorsa: stesso obiettivo, per consolidarlo. Punta a chiudere con 1-2 ripetizioni in canna.' };
   }
   if (opts.hold) {
-    return { sets, reps: Math.max(level, row.repMin), load, kind: 'same', message: 'Oggi niente aumenti: stesso obiettivo dell’ultima volta.' };
+    return { sets, reps: Math.max(level, row.repMin), load, kind: 'same', hold: true, message: 'Oggi niente aumenti: stesso obiettivo dell’ultima volta.' };
   }
   if (level < row.repMax) {
     return { sets, reps: level + 1, load, kind: 'reps', message: '+1 ripetizione per serie. Un passo piccolo, tutto qui.' };
   }
-  if (ex.type === 'time' || (ex.bodyweight && ex.increment <= 0)) {
+  if (ex.type === 'time' || (ex.bodyweight && ex.increment <= 0 && !opts.addWeight)) {
     return {
       sets,
       reps: row.repMax,
@@ -211,6 +214,6 @@ export function suggestTarget(row: RowLike, ex: ExLike, exerciseId: number, hist
     reps: row.repMin,
     load: next,
     kind: 'load',
-    message: `Fascia completata: +${fmtNum(jump, 2)} ${unit}${ex.stackStep ? ' (1 blocco)' : totals ? ' (il salto più piccolo con i tuoi dischi)' : ''} e si riparte da ${row.repMin} ripetizioni.`,
+    message: ex.bodyweight ? `Fascia completata: +${fmtNum(jump, 2)} ${unit} di zavorra e si riparte da ${row.repMin} ripetizioni.` : `Fascia completata: +${fmtNum(jump, 2)} ${unit}${ex.stackStep ? ' (1 blocco)' : totals ? ' (il salto più piccolo con i tuoi dischi)' : ''} e si riparte da ${row.repMin} ripetizioni.`,
   };
 }

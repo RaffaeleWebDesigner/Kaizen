@@ -69,6 +69,7 @@ export interface AppSettings {
   jumpTestKind: 'alto' | 'lungo' | null;
   planApplied?: { id: string; at: number }; // scritto da applyPlan
   athletic?: import('./athleticPlan').AthleticSetting; // piano forza e corsa dall'11 gennaio
+  athleticBackup?: import('./athleticPlan').AthleticBackup; // modelli di prima, salvati al cambio
   calf?: import('./calf').CalfSetting; // polpaccio sinistro: fasi, semaforo, confronto
   weekExtras: Record<string, SessionKind | 'riposo'>; // data → seduta extra decisa a mano (es. settimana senza partita)
 }

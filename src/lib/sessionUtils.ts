@@ -2,7 +2,7 @@ import { db, type DayMark, type Match, type Exercise, type ExerciseLog, type Ses
 import { suggestTarget, type RowLike } from './progression';
 import { getSettings, type AppSettings } from './settings';
 import { plateTotals } from './plates';
-import { BASE_CALF_PER_WEEK, ATHLETIC_WEEKS, athleticOn, athleticSoon, athleticWeek, baseCalfDone, baseCalfRows, calfPhase, notYet, rowsForDay, todayRows } from './athleticPlan';
+import { BASE_CALF_PER_WEEK, ATHLETIC_WEEKS, ADD_WEIGHT_KG, athleticOn, athleticSoon, athleticWeek, baseCalfDone, baseCalfRows, calfPhase, notYet, rowsForDay, takesWeight, todayRows } from './athleticPlan';
 import { createRun, nextRunWeek, runOptsFor, stridesOk } from './run';
 import { CALF_KEYS, calfTarget, currentLight, runGates } from './calf';
 import { defaultCheck, footballContext, type SessionCheck } from './readiness';
@@ -85,6 +85,7 @@ export async function buildLog(ex: Exercise, date: string, row?: Partial<Templat
     plateTotals: exx.isBarbell && exx.unit === 'kg' ? plateTotals(settings.plates) : undefined,
     barWeight: exx.isBarbell ? exx.barWeight : null,
     minRir: athleticOn(settings, date) ? 2 : undefined,
+    addWeight: athleticOn(settings, date) && takesWeight(exx) ? ADD_WEIGHT_KG : undefined,
     hold: hold || prevCheck?.variant === 'reduced',
   });
   return makeLog(exx, r, target);
@@ -153,6 +154,8 @@ export async function createSession(kind: SessionKind, date: string, opts: { pas
     const all = await db.exercises.toArray();
     const byId = new Map(all.map((e) => [e.id!, e]));
     let rows = (await db.templates.where('code').equals(kind).first())?.rows ?? [];
+    // una seduta di prima del cambio registrata dopo: valgono i modelli di allora
+    if (settings.athletic?.applied && date < settings.athletic.start) rows = settings.athleticBackup?.templates.find((t) => t.code === kind)?.rows ?? rows;
     if (check) {
       rows = rowsForDay(rows, all, { week: athleticWeek(start, date), phase: calfPhase(settings.calf, start, date), jump: check.calf === 'green' && runGates(settings.calf, history, start, date).jump, check });
     } else if (athleticSoon(settings, date) && kind !== 'MIN' && !opts.past) {

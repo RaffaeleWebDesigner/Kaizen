@@ -205,7 +205,7 @@ export function calfTarget(row: { sets: number; repMin: number; repMax: number; 
   const same = (message: string, kind: Target['kind'] = 'same'): Target => ({ sets: row.sets, reps, load, kind, message });
   if (last.log.pain) return same('L’ultima volta hai segnato dolore: nessun aumento. Se torna, chiudi l’esercizio.', 'pain');
   if (diffDays(date, last.date) > 14) return { sets: row.sets, reps: row.repMin, load, kind: 'restart', message: 'Sei fermo da più di due settimane: riparti dal minimo della fascia.' };
-  if (hold) return same('Oggi niente aumenti: stesso obiettivo dell’ultima volta.');
+  if (hold) return { ...same('Oggi niente aumenti: stesso obiettivo dell’ultima volta.'), hold: true };
   if (done > row.repMax || done < row.repMin) return same('Fascia nuova: parti da qui, lento e con 3 ripetizioni di margine.');
   if (!last.log.sets.every((x) => x.done) || (last.log.rir ?? 0) < 3) return same('Stesso obiettivo: si sale solo con tutte le serie fatte e RIR 3 segnato.');
   if (reps < row.repMax) {

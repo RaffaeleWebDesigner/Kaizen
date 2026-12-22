@@ -7,10 +7,10 @@ import { seedIfEmpty } from './seed';
 import { ensureMachines, ensureV2, ensureV3 } from './migrations';
 import { syncDerived } from './lib/derived';
 import { ensureGuide, ensurePlanV3 } from './lib/hypertrophyPlan';
-import { ensureAthletic } from './lib/athleticPlan';
+import { switchAthletic } from './lib/athleticPlan';
 import { todayISO } from './lib/dates';
 import { ensureExerciseReview } from './lib/exerciseReview';
-import { startSync } from './sync';
+import { receiveFirst, startSync } from './sync';
 
 const PREVIEW = !!import.meta.env.VITE_PREVIEW;
 if (!PREVIEW) registerSW({ immediate: true });
@@ -22,7 +22,7 @@ seedIfEmpty()
   .then(() => ensureGuide())
   .then(() => ensureExerciseReview())
   .then(() => ensurePlanV3())
-  .then(() => ensureAthletic(todayISO()))
+  .then(() => switchAthletic(todayISO(), receiveFirst))
   .then(() => (PREVIEW ? import('./preview').then((m) => m.seedPreview()) : undefined))
   .then(() => syncDerived())
   .catch((e) => console.error('Seed fallito', e))

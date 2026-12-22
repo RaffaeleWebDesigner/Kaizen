@@ -33,11 +33,11 @@ describe('piano se... allora', () => {
 describe('mai saltare due volte', () => {
   it('dopo una saltata o un giorno del piano vuoto, non dopo malattia', () => {
     const skip: DayMark[] = [{ id: 1, date: '2026-11-25', type: 'skipped' }];
-    expect(neverTwiceReason([], skip, settings, '2026-11-26')).toContain('saltato');
-    expect(neverTwiceReason([], [], settings, '2026-11-24')).toContain('giorno di palestra'); // lunedì 23 nel piano
-    expect(neverTwiceReason([], [{ id: 2, date: '2026-11-23', type: 'sick' }], settings, '2026-11-24')).toBeNull();
-    expect(neverTwiceReason([ses('2026-11-23')], [], settings, '2026-11-24')).toBeNull();
-    expect(neverTwiceReason([], [], settings, '2026-11-25')).toBeNull(); // martedì non è nel piano
+    expect(neverTwiceReason([], skip, settings, '2026-11-26', [])).toContain('saltato');
+    expect(neverTwiceReason([], [], settings, '2026-11-24', [])).toContain('giorno di palestra'); // lunedì 23 nel piano
+    expect(neverTwiceReason([], [{ id: 2, date: '2026-11-23', type: 'sick' }], settings, '2026-11-24', [])).toBeNull();
+    expect(neverTwiceReason([ses('2026-11-23')], [], settings, '2026-11-24', [])).toBeNull();
+    expect(neverTwiceReason([], [], settings, '2026-11-25', [])).toBeNull(); // martedì non è nel piano
   });
 });
 

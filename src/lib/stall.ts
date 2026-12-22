@@ -26,6 +26,10 @@ export function levelOf(log: ExerciseLog) {
 
 const isDeload = (l: ExerciseLog) => l.target?.kind === 'deload';
 
+/** Seduta senza aumenti perché l'ha chiesto l'app: cima della fascia già raggiunta e tenuta, oppure "oggi niente aumenti". */
+const isKept = (l: ExerciseLog) =>
+  !!l.target && (!!l.target.hold || l.target.kind === 'top') && l.sets.length > 0 && l.sets.every((s) => s.done && s.reps >= l.target!.reps);
+
 /**
  * Progresso rispetto alla seduta precedente: più carico, oppure stesso carico e più ripetizioni
  * (nella serie peggiore o in media sulle serie).
@@ -55,10 +59,11 @@ export interface StallInfo {
 }
 
 export function stallInfo(entries: LogEntry[]): StallInfo {
-  const logs = entries.map((e) => e.log);
+  const all = entries.map((e) => e.log);
+  const painStreak = all.length >= 2 && all[all.length - 1].pain && all[all.length - 2].pain;
+  const lastPain = all.length >= 1 && all[all.length - 1].pain;
+  const logs = all.filter((l) => !isKept(l));
   const n = logs.length;
-  const painStreak = n >= 2 && logs[n - 1].pain && logs[n - 2].pain;
-  const lastPain = n >= 1 && logs[n - 1].pain;
   let stalled = false;
   if (n >= 3 && !logs.slice(-3).some(isDeload)) {
     // confronto saltando gli scarichi (che hanno il carico ridotto apposta)

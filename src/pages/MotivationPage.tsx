@@ -6,6 +6,7 @@ import { CoachCard } from '../components/Characters';
 import { PlayerCard } from '../components/Game';
 import { db } from '../db';
 import { nextSessionMilestone } from '../lib/consistency';
+import { athleticGymDay } from '../lib/athleticPlan';
 import { unlockStatus } from '../lib/challenges';
 import { fmtDate, fmtDateLong, todayISO, weekdayMon } from '../lib/dates';
 import { levelName } from '../lib/rank';
@@ -43,7 +44,7 @@ export default function MotivationPage() {
       <div className="p-4 space-y-3">
         <PlayerCard seasonPoints={season?.summary?.points ?? null} />
         <CoachCard
-          ctx={season?.summary?.bosses.some((b) => b.status === 'open') && !doneToday ? 'boss' : doneToday ? 'fatto' : settings.gymDays.includes(weekdayMon(today)) ? 'palestra' : 'riposo'}
+          ctx={season?.summary?.bosses.some((b) => b.status === 'open') && !doneToday ? 'boss' : doneToday ? 'fatto' : (athleticGymDay(settings, data.matches, marks, today) ?? settings.gymDays.includes(weekdayMon(today))) ? 'palestra' : 'riposo'}
           onGo={doneToday ? undefined : () => nav('/')}
           goLabel="Vai alla seduta di oggi ›"
         />

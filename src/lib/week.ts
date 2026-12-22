@@ -3,7 +3,7 @@ import type { AppSettings } from './settings';
 import { addDays, mondayOf, weekDays, weekdayMon } from './dates';
 import { suggestWeek, trainingDates } from './football';
 import { PLAN_ID } from './hypertrophyPlan';
-import { athleticDays, athleticOn } from './athleticPlan';
+import { athleticDays, athleticWeekOn } from './athleticPlan';
 
 /** A → B → C → A, dalla ultima seduta A/B/C fatta. */
 export function nextKindOf(sessions: Session[]): SessionKind {
@@ -32,9 +32,8 @@ export interface WeekDay {
 
 export function weekPlan(sessions: Session[], marks: DayMark[], matches: Match[], settings: AppSettings, monday: string, today: string): WeekDay[] {
   const trainings = trainingDates(monday, addDays(monday, 6), settings.trainingWeekday, settings.startDate, marks);
-  const sunday = addDays(monday, 6);
-  // la settimana in cui parte il piano nuovo segue già i giorni nuovi
-  const ath = athleticOn(settings, monday) || athleticOn(settings, sunday) ? athleticDays(monday, matches, trainings) : null;
+  // la settimana in cui parte il piano nuovo segue già i giorni nuovi, anche vista dal giorno prima
+  const ath = athleticWeekOn(settings, monday) ? athleticDays(monday, matches, trainings) : null;
   const planOn = !!ath || settings.planApplied?.id === PLAN_ID;
   const fixed = planOn || settings.gymDays.length > 0;
   const sugg = fixed ? [] : suggestWeek(monday, matches, trainings, today, settings.weeklyGoal);

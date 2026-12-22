@@ -12,7 +12,7 @@ import { HEAVY_LEG_SETS, legWarningFor, nextMatch, templateLegSets } from '../li
 import { addDays, fmtDateLong, mondayOf, todayISO, diffDays, weekdayMon } from '../lib/dates';
 import { createEasyRun, createSession, plannedRows } from '../lib/sessionUtils';
 import { sessionTitle } from '../lib/extraSession';
-import { ATHLETIC_WEEKS, athleticOn, athleticSoon, athleticWeek, ensureAthletic } from '../lib/athleticPlan';
+import { ATHLETIC_WEEKS, athleticOn, athleticGymDay, athleticSoon, athleticWeek } from '../lib/athleticPlan';
 import { nextRunWeek, runMinutes, runOptsFor, runSteps, runSummary } from '../lib/run';
 import ReadySheet from '../components/ReadySheet';
 import { comeback } from '../lib/calf';
@@ -49,10 +49,6 @@ export default function Today() {
     return () => clearInterval(i);
   }, []);
 
-  // il giorno dell'inizio del piano nuovo i modelli cambiano anche se l'app era già aperta
-  const day = todayISO();
-  useEffect(() => { ensureAthletic(day); }, [day]);
-
   if (!data || !photos || !measures) return null;
   if (!data.settings.letterPrompted) return <Navigate to="/lettera?primo=1" replace />;
   const today = todayISO();
@@ -73,13 +69,14 @@ export default function Today() {
   const reviewDue = (diffDays(today, monday) === 0 || diffDays(today, monday) === 6) && prevMonday >= mondayOf(settings.startDate);
   const reviewWeek = diffDays(today, monday) === 6 ? monday : prevMonday;
   const monthlyN = dueMonthly(settings, today);
-  const gymDay = settings.gymDays.includes(weekdayMon(today));
+  // con il piano forza e corsa contano i suoi giorni, non quelli fissi dei promemoria
+  const gymDay = athleticGymDay(settings, matches, marks, today) ?? settings.gymDays.includes(weekdayMon(today));
   const marksToday = marks.some((m) => m.date === today);
   const nothingToday = !doneToday.length && !open && !marksToday;
   const lastDate = done[0]?.date ?? settings.startDate;
   const sickSince = new Set(marks.filter((m) => (m.type === 'sick' || m.type === 'holiday') && m.date > lastDate && m.date <= today).map((m) => m.date)).size;
   const idleDays = diffDays(today, lastDate) - sickSince;
-  const twice = nothingToday && !open ? neverTwiceReason(sessions, marks, settings, today) : null;
+  const twice = nothingToday && !open ? neverTwiceReason(sessions, marks, settings, today, matches) : null;
   const plan = planFor(settings, today);
   const showLetter = !letterClosed && !!settings.letterCurrent && idleDays > 5 && settings.letterShownOn !== today && nothingToday;
 

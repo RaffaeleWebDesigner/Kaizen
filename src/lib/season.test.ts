@@ -24,7 +24,7 @@ const ses = (date: string, kind: SessionKind, logs: ExerciseLog[] = []): Session
 
 const START = '2026-11-30'; // lunedì
 const settings = { ...DEFAULT_SETTINGS, gymDays: [0, 1, 6], season: { start: START } };
-const ctx = (sessions: Session[], today: string, marks: DayMark[] = [], extra = {}): SeasonCtx => ({ sessions, marks, exercises, settings: { ...settings, ...extra }, today });
+const ctx = (sessions: Session[], today: string, marks: DayMark[] = [], extra = {}): SeasonCtx => ({ sessions, marks, exercises, matches: [], settings: { ...settings, ...extra }, today });
 
 describe('stagione', () => {
   it('parte dal lunedì della settimana in cui è stata attivata la scheda', () => {

@@ -19,7 +19,7 @@ export function useSeason(): { summary: SeasonSummary | null; settings: AppSetti
   const today = todayISO();
   const start = seasonStartOf(data.settings);
   if (!start || today < start) return { summary: null, settings: data.settings, today };
-  const ctx: SeasonCtx = { sessions: data.sessions, marks: data.marks, exercises: data.exercises, settings: data.settings, today };
+  const ctx: SeasonCtx = { sessions: data.sessions, marks: data.marks, exercises: data.exercises, settings: data.settings, matches: data.matches, today };
   return { summary: seasonSummary(ctx, start), settings: data.settings, today };
 }
 
@@ -30,7 +30,7 @@ export function useRecovery(): string | null {
   const today = todayISO();
   const start = seasonStartOf(data.settings);
   if (!start || today < start) return null;
-  const p = pendingRecovery({ sessions: data.sessions, marks: data.marks, exercises: data.exercises, settings: data.settings, today }, start);
+  const p = pendingRecovery({ sessions: data.sessions, marks: data.marks, exercises: data.exercises, settings: data.settings, matches: data.matches, today }, start);
   return p ? recoveryText(p, today) : null;
 }
 

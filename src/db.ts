@@ -71,6 +71,7 @@ export interface Target {
   load: number;
   message: string;
   advice?: 'substitute' | 'doctor_substitute';
+  hold?: boolean; // l'app ha chiesto di non aumentare: non conta come stallo
   kind: 'first' | 'reps' | 'load' | 'same' | 'pain' | 'restart' | 'top' | 'deload' | 'after_deload';
 }
 

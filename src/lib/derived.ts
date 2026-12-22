@@ -259,7 +259,7 @@ async function doSync(): Promise<void> {
   const start = seasonStartOf(settings);
   if (start && today >= start) {
     const marks = await db.dayMarks.toArray();
-    const sum = seasonSummary({ sessions, marks, exercises, settings, today }, start);
+    const sum = seasonSummary({ sessions, marks, exercises, settings, matches: await db.matches.toArray(), today }, start);
     const recent = (d: string) => d >= addDays(today, -2);
     for (const m of sum.missions.filter((x) => x.done && x.doneOn)) {
       const added = await addAuto({ date: m.doneOn!, title: `Missione compiuta: ${m.title}`, description: m.text, category: 'calcio', source: 'season', autoKey: `season:${start}:mission:${m.key}` });

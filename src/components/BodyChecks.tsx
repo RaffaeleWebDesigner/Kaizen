@@ -12,7 +12,7 @@ import { syncDerived } from '../lib/derived';
 import { fmtDate } from '../lib/dates';
 import { fmtNum } from '../lib/units';
 
-/** Promemoria: pesati una volta a settimana (la mattina) per capire se mangi abbastanza per crescere. */
+/** Promemoria: pesati una volta a settimana (la mattina) per capire se mangi abbastanza. */
 export function WeighInCard({ today, heightCm }: { today: string; heightCm: number }) {
   const list = useLiveQuery(() => db.measurements.toArray(), []);
   const [open, setOpen] = useState(false);
@@ -53,7 +53,7 @@ export function WeighInCard({ today, heightCm }: { today: string; heightCm: numb
       </Card>
       <Sheet open={open} onClose={() => setOpen(false)} title="Quanto pesi oggi?">
         <p className="text-muted text-sm mb-3">
-          Meglio la mattina, a stomaco vuoto, sempre nello stesso modo. Per mettere muscolo l’obiettivo è salire di 0,5-1 kg al mese: se il peso resta fermo, mangia un po’ di più.
+          Meglio la mattina, a stomaco vuoto, sempre nello stesso modo. Non devi salire per forza: conta che il peso non scenda e che tu abbia energia. Se sale, bene piano.
         </p>
         <div className="flex items-center gap-2 mb-4">
           <input

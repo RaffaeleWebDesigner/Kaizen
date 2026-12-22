@@ -20,8 +20,10 @@ describe('pesata settimanale', () => {
     const w = weighIn([{ date: '2026-11-16', weight: 59.1 }, { date: '2026-11-23', weight: 59.3 }, { date: '2026-12-14', weight: 59.9 }], '2026-12-21');
     expect(w.trend).toEqual({ kg: 0.6, days: 21 });
   });
-  it('consiglia di mangiare di più se il peso è fermo', () => {
-    expect(weightAdvice({ kg: 0, days: 28 })).toMatch(/spuntino/);
+  it('peso stabile va bene, in calo si mangia di più, troppo veloce si rallenta', () => {
+    expect(weightAdvice({ kg: 0, days: 28 })).toMatch(/va bene/);
+    expect(weightAdvice({ kg: -0.8, days: 28 })).toMatch(/150 kcal/);
+    expect(weightAdvice({ kg: 1.4, days: 28 })).toMatch(/veloce/);
     expect(weightAdvice({ kg: 0.7, days: 28 })).toMatch(/giusto/);
     expect(weightAdvice({ kg: 0, days: 7 })).toBeNull();
   });

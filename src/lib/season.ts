@@ -1,4 +1,5 @@
-import type { DayMark, Exercise, ExerciseLog, Session } from '../db';
+import type { DayMark, Exercise, ExerciseLog, Match, Session } from '../db';
+import { athleticGymDay } from './athleticPlan';
 import { addDays, dayName, diffDays, fmtDate, mondayOf, weekdayMon } from './dates';
 import { GUIDE, findExercise } from './exerciseGuide';
 import { estimate1RM } from './rank';
@@ -52,6 +53,7 @@ export interface SeasonCtx {
   exercises: Exercise[];
   settings: AppSettings;
   today: string;
+  matches: Match[]; // con il piano forza e corsa i giorni si spostano intorno alla partita
 }
 
 // ---------- calendario della stagione ----------
@@ -270,7 +272,7 @@ export function missedDays(ctx: SeasonCtx, start: string): MissDay[] {
     }
     if (marks.some((m) => m.type === 'sick' || m.type === 'holiday')) continue;
     let missed = marks.some((m) => m.type === 'skipped');
-    if (!missed && gymDays.includes(weekdayMon(d))) {
+    if (!missed && (athleticGymDay(ctx.settings, ctx.matches, ctx.marks, d) ?? gymDays.includes(weekdayMon(d)))) {
       const mon = mondayOf(d);
       const weekDone = ctx.sessions.filter((s) => s.status === 'done' && s.date >= mon && s.date < d).length;
       missed = weekDone < goal;

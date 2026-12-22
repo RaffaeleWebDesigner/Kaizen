@@ -1,4 +1,7 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { todayISO } from './lib/dates';
+import { switchAthletic } from './lib/athleticPlan';
+import { receiveFirst } from './sync';
 import { trackVisit } from './lib/menu';
 import { HashRouter, Routes, Route, useLocation } from 'react-router-dom';
 import BossGallery from './pages/BossGallery';
@@ -40,16 +43,34 @@ import MotivationPage from './pages/MotivationPage';
 import CalfPage from './pages/CalfPage';
 import SupplementsPage from './pages/SupplementsPage';
 
+/** Il giorno di oggi, aggiornato anche se l'app resta aperta o in secondo piano a mezzanotte. */
+function useDay(): string {
+  const [day, setDay] = useState(todayISO);
+  useEffect(() => {
+    const check = () => setDay(todayISO());
+    const i = setInterval(check, 30000);
+    document.addEventListener('visibilitychange', check);
+    return () => { clearInterval(i); document.removeEventListener('visibilitychange', check); };
+  }, []);
+  return day;
+}
+
+/** Pagine che mostrano "oggi" e non hanno niente da perdere se si ricaricano a mezzanotte. */
+const DAY_PAGES = ['/', '/scheda', '/calendario', '/stagione', '/livello', '/polpaccio', '/modelli'];
+
 /** Su iPhone: colonna centrale come sempre. Su iPad: spazio per la barra laterale e colonna più larga. */
 function Shell({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   const side = !navHidden(pathname);
   useEffect(() => trackVisit(pathname), [pathname]);
+  const day = useDay();
+  // il giorno dell'inizio del piano nuovo i modelli cambiano anche se l'app era già aperta
+  useEffect(() => { void switchAthletic(day, receiveFirst); }, [day]);
   // pagine con layout a più colonne in orizzontale
   const wide = pathname.startsWith('/seduta/') ? 'wide:max-w-6xl' : ['/', '/scheda', '/stagione', '/progressi'].includes(pathname) ? 'wide:max-w-5xl' : 'wide:max-w-3xl';
   return (
     <div className={side ? 'tab:pl-60' : ''}>
-      <div className={`max-w-lg mx-auto min-h-screen tab:max-w-2xl ${wide} tab:px-4`}>{children}</div>
+      <div className={`max-w-lg mx-auto min-h-screen tab:max-w-2xl ${wide} tab:px-4`} key={DAY_PAGES.includes(pathname) ? day : undefined}>{children}</div>
     </div>
   );
 }

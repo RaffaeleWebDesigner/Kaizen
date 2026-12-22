@@ -360,9 +360,15 @@ export function dose(item: ExtraItem, ex: Exercise, sessions: Session[], date: s
     const loadTxt = !ex.bodyweight && load > 0 ? ` con ${fmtNum(load)} ${unit}` : '';
     return { ...item, repMin, repMax, reps, load, message: `Leggero${loadTxt}: circa il 70% del solito, ${reps} ripetizioni lasciandone almeno 4 nel serbatoio.` };
   }
-  const load = prev?.load ?? planStart(item.key);
-  const reps = Math.min(repMax, Math.max(repMin, prev?.reps ?? repMin));
-  const msg = prev
+  // le serie pesanti del piano di forza (4-6) qui diventano più lunghe: il carico scende a parità di sforzo
+  const few = !!prev && prev.reps < repMin;
+  const bar = ex.isBarbell ? ex.barWeight ?? 0 : 0;
+  const load = !prev ? planStart(item.key)
+    : !few ? prev.load
+    : ex.bodyweight ? 0
+    : Math.max(0, Math.floor((((prev.load + bar) * (1 + prev.reps / 30)) / (1 + repMin / 30) - bar) / step + 1e-9) * step);
+  const reps = few && ex.bodyweight ? prev!.reps : Math.min(repMax, Math.max(repMin, prev?.reps ?? repMin));
+  const msg = few && !ex.bodyweight ? `Più leggero delle serie pesanti: ${repMin}-${repMax} ripetizioni lasciandone 2-3 nel serbatoio.` : prev
     ? `Carico solito, ${repMin}-${repMax} ripetizioni lasciandone 2-3 nel serbatoio. Le progressioni restano nelle sedute A, B e C.`
     : `Prima volta: scegli un carico con cui arrivi a ${repMax} ripetizioni lasciandone 2-3.`;
   return { ...item, repMin, repMax, reps, load, message: msg };

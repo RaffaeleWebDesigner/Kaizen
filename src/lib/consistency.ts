@@ -1,4 +1,5 @@
-import type { DayMark, Session } from '../db';
+import type { DayMark, Match, Session } from '../db';
+import { athleticGymDay } from './athleticPlan';
 import { addDays, dayName, fmtDate, mondayOf, weekdayMon } from './dates';
 import { fmtNum, totalLoad } from './units';
 import type { AppSettings, DayPlan } from './settings';
@@ -26,7 +27,7 @@ export function planSentence(p: DayPlan, withDay = false): string {
  * Motivo per mostrare solo la seduta minima oggi: ieri seduta saltata,
  * oppure ieri era un giorno del piano senza seduta (malattia, feste e allenamento annullato esclusi).
  */
-export function neverTwiceReason(sessions: Session[], marks: DayMark[], settings: AppSettings, today: string): string | null {
+export function neverTwiceReason(sessions: Session[], marks: DayMark[], settings: AppSettings, today: string, matches: Match[]): string | null {
   const y = addDays(today, -1);
   if (y < settings.startDate) return null;
   const doneY = sessions.some((s) => s.status === 'done' && s.date === y);
@@ -34,7 +35,7 @@ export function neverTwiceReason(sessions: Session[], marks: DayMark[], settings
   const marksY = marks.filter((m) => m.date === y);
   if (marksY.some((m) => m.type === 'sick' || m.type === 'holiday')) return null;
   if (marksY.some((m) => m.type === 'skipped')) return 'Ieri hai saltato.';
-  if (settings.gymDays.includes(weekdayMon(y))) return 'Ieri era giorno di palestra e non c’è una seduta.';
+  if (athleticGymDay(settings, matches, marks, y) ?? settings.gymDays.includes(weekdayMon(y))) return 'Ieri era giorno di palestra e non c’è una seduta.';
   return null;
 }
 

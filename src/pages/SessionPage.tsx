@@ -417,7 +417,7 @@ function ExerciseCard({ log, data, history, sessionDate, onChange, onRemove, onR
                 )}
                 <button
                   aria-label={`Serie ${i + 1} fatta`}
-                  className={`ml-auto w-14 h-14 rounded-2xl text-2xl font-bold shrink-0 ${set.done ? 'bg-accent text-black' : 'bg-surface2 border border-line text-muted'}`}
+                  className={`ml-auto w-11 h-14 rounded-2xl text-2xl font-bold shrink-0 ${set.done ? 'bg-accent text-black' : 'bg-surface2 border border-line text-muted'}`}
                   onClick={() => {
                     const done = !set.done;
                     setSet(i, { done });

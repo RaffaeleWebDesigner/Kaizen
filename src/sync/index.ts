@@ -234,6 +234,12 @@ export async function signOut() {
   set({ phase: 'signedOut', email: null, ask: null, error: null });
 }
 
+/** Riceve le novità prima di un cambio automatico (vedi switchAthletic). Senza accesso o senza rete non fa niente. */
+export async function receiveFirst(): Promise<void> {
+  if (import.meta.env.VITE_PREVIEW || !navigator.onLine || !localStorage.getItem(AUTH_KEY)) return;
+  await syncNow();
+}
+
 // ---------- avvio ----------
 let started = false;
 let timer: ReturnType<typeof setTimeout> | undefined;

@@ -75,6 +75,10 @@ export function athleticSoon(settings: AppSettings, date: string): boolean {
 /** Settimana del piano: 1-12, 13 o più quando è finito, 0 o meno prima dell'inizio. */
 export const athleticWeek = (start: string, date: string) => Math.floor(diffDays(date, start) / 7) + 1;
 
+/** Trazioni e dip: chiusa la fascia, 1 kg di zavorra alla volta (programma v3). */
+export const ADD_WEIGHT_KG = 1;
+export const takesWeight = (ex: Pick<Exercise, 'name'>) => ['trazioni', 'dip'].some((k) => findExercise([ex], guideEntry(k)));
+
 /** Righe pesanti: nelle prime 4 settimane si fanno a 6-8 ripetizioni per abituare tendini e tecnica. */
 const HEAVY = new Set(['bulgaro', 'rdl_bil', 'panca_piana_man', 'trazioni', 'shoulder', 'hipthrust']);
 
@@ -166,6 +170,25 @@ export function weekHint(week: number): string {
   return `Settimana ${week} di ${ATHLETIC_WEEKS}. ${DELOAD_WEEKS.includes(week) ? 'Scarico: una serie in meno. ' : ''}${reps}`;
 }
 
+/** La settimana di questo lunedì segue i giorni nuovi, anche se si guarda prima del cambio. */
+export function athleticWeekOn(settings: AppSettings, monday: string): boolean {
+  const a = settings.athletic;
+  return !!a && !a.off && addDays(monday, 6) >= a.start;
+}
+
+/**
+ * Con il piano attivo: in questa data c'è una seduta? null se vale ancora la regola di prima (giorni dei promemoria).
+ * I giorni del piano si spostano con le partite, quindi non sono quelli fissi dei promemoria.
+ */
+export function athleticGymDay(settings: AppSettings, matches: Match[], marks: DayMark[], date: string): boolean | null {
+  const a = settings.athletic;
+  if (!a || a.off || date < a.start) return null;
+  const extra = settings.weekExtras?.[date];
+  if (extra) return extra !== 'riposo';
+  const monday = mondayOf(date);
+  return !!athleticDays(monday, matches, trainingDates(monday, addDays(monday, 6), settings.trainingWeekday, settings.startDate, marks))[date];
+}
+
 type Days = Partial<Record<number, SessionKind>>;
 /** Giorni delle sedute in base alla partita (0 = lunedì), come nella tabella del piano. */
 const BY_MATCH: Record<string, Days> = {
@@ -227,7 +250,7 @@ export function athleticLegWarning(date: string, matches: Match[]): string | nul
 
 // ---------- attivazione ----------
 
-interface AthleticBackup { at: number; templates: Pick<Template, 'code' | 'name' | 'rows'>[] }
+export interface AthleticBackup { at: number; templates: Pick<Template, 'code' | 'name' | 'rows'>[] }
 
 /** Stacco rumeno col bilanciere: stesso peso totale dei due manubri dell'ultima volta, tolto il bilanciere (20 kg se non inserito). */
 function rdlStart(exercises: Exercise[], sessions: Session[], bars: AppSettings['bars'] | undefined, fallback: number): number {
@@ -264,6 +287,21 @@ export async function ensureAthletic(today: string): Promise<void> {
     if (a.applied || today < a.start) return;
     await writeAthletic(a);
   });
+}
+
+/** Il cambio di scheda è da fare adesso su questo dispositivo? */
+export async function athleticDue(today: string): Promise<boolean> {
+  const a = (await db.settings.get('athletic'))?.value as AthleticSetting | undefined;
+  return !!a && !a.off && !a.applied && today >= a.start;
+}
+
+/**
+ * Il giorno del cambio prima si riceve dal cloud, poi si cambia: se su un altro dispositivo il piano è già partito,
+ * è stato modificato o annullato, quella scelta resta. Senza rete si cambia lo stesso.
+ */
+export async function switchAthletic(today: string, receive: () => Promise<unknown>, maxMs = 5000): Promise<void> {
+  if (await athleticDue(today)) await Promise.race([receive().catch(() => undefined), new Promise((r) => setTimeout(r, maxMs))]);
+  await ensureAthletic(today);
 }
 
 async function writeAthletic(a: AthleticSetting): Promise<void> {

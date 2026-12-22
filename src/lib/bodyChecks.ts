@@ -17,7 +17,7 @@ export interface WeighIn {
 }
 
 /**
- * Pesata settimanale: serve per capire se si sta mangiando abbastanza per crescere.
+ * Pesata settimanale: serve per capire se si sta mangiando abbastanza.
  * Scatta se non c'è un peso negli ultimi 7 giorni.
  */
 export function weighIn(measurements: Measurement[], today: string): WeighIn {
@@ -35,13 +35,14 @@ export function weighIn(measurements: Measurement[], today: string): WeighIn {
   return { due: daysSince === null || daysSince >= WEIGH_EVERY_DAYS, last: last && { date: last.date, weight: last.weight }, daysSince, trend };
 }
 
-/** Consiglio sul peso per chi vuole mettere muscolo (obiettivo +0,5-1 kg al mese). */
+/** Consiglio sul peso (programma v3): asciutto e forte, niente salita forzata. Fermo va bene, in calo no, oltre 1 kg al mese è troppo. */
 export function weightAdvice(trend: WeighIn['trend']): string | null {
   if (!trend || trend.days < 14) return null;
   const perMonth = (trend.kg / trend.days) * 30;
-  if (perMonth < 0.25) return 'Il peso è fermo: per crescere aggiungi uno spuntino (300 kcal circa).';
-  if (perMonth > 1.5) return 'Stai salendo veloce: va bene, ma non serve mangiare di più.';
-  return 'Ritmo giusto per mettere muscolo.';
+  if (perMonth < -0.5) return 'Il peso sta scendendo: aggiungi circa 150 kcal al giorno.';
+  if (perMonth > 1.1) return 'Stai salendo veloce: togli 100-150 kcal nei giorni leggeri.';
+  if (perMonth < 0.25) return 'Peso stabile: va bene così, se energia e prestazioni sono buone.';
+  return 'Sale piano: ritmo giusto.';
 }
 
 /** Salti, polpacci e Copenhagen sono gambe ma non bastano a far crescere cosce e glutei. */
